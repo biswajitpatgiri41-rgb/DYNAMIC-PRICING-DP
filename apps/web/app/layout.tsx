@@ -12,7 +12,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem("dp-theme");var m=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t==="light"||t==="dark"?t:m;var x=localStorage.getItem("dp_motion");document.documentElement.dataset.motion=x==="subtle"||x==="reduced"||x==="full"?x:(matchMedia("(prefers-reduced-motion: reduce)").matches?"reduced":"full");}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem("dp_theme");var m="light";document.documentElement.dataset.theme=t==="light"||t==="dark"?t:m;var x=localStorage.getItem("dp_motion");document.documentElement.dataset.motion=x==="subtle"||x==="reduced"||x==="full"?x:(matchMedia("(prefers-reduced-motion: reduce)").matches?"reduced":"full");}catch(e){}})();`,
           }}
         />
       </head>
