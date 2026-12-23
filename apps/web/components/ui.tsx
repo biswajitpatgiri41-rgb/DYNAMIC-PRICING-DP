@@ -40,13 +40,15 @@ export function Panel({
       <span className="dp-reticle dp-reticle-tr" />
       <span className="dp-reticle dp-reticle-bl" />
       <span className="dp-reticle dp-reticle-br" />
-      <header className="dp-card-header">
-        <div>
-          <h2 className="dp-card-title">{title}</h2>
-          {subtitle && <p className="dp-card-subtitle">{subtitle}</p>}
-        </div>
-        {action}
-      </header>
+      {(title || subtitle || action) && (
+        <header className="dp-card-header">
+          <div>
+            {title && <h2 className="dp-card-title">{title}</h2>}
+            {subtitle && <p className="dp-card-subtitle">{subtitle}</p>}
+          </div>
+          {action}
+        </header>
+      )}
       <div className="dp-card-body">{children}</div>
     </section>
   );
