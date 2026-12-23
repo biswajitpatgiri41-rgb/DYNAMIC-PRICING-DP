@@ -130,34 +130,49 @@ export function ScenarioPage() {
         </Panel>
 
         <Panel title="Constraint feasibility strip" subtitle="Hypothetical candidate slots only" className="dp-col-7" action={<Badge tone="crimson">No winner</Badge>}>
-          <svg viewBox="0 0 580 104" className="svg-chart" role="img" aria-label="Scenario feasibility strip">
-            <line x1="28" y1="44" x2="552" y2="44" stroke="var(--border-strong)" strokeWidth="1.5" />
-            {validBounds && (
-              <rect x="150" y="22" width="310" height="44" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" strokeOpacity=".5" />
-            )}
-            {candidates.map((price, index) => {
-              const x = 28 + (index / Math.max(1, candidates.length - 1)) * 524;
-              const inBounds = validBounds && price >= min && price <= max;
-              return (
-                <g key={price}>
-                  <circle cx={x} cy="44" r="6" fill={inBounds ? "var(--emerald)" : "var(--crimson)"} stroke="var(--bg-surface-solid)" strokeWidth="2" />
-                  <text x={x} y="96" textAnchor="middle" fill="var(--muted)" fontSize="9.5" fontFamily="var(--font-mono)">${price.toFixed(2)}</text>
-                </g>
-              );
-            })}
-          </svg>
-          <div className="dp-grid-2" style={{ marginTop: 12 }}>
-            {candidates.map((price) => {
+          {candidates.length === 0 ? (
+            <div className="dp-scenario-empty">
+              <span className="dp-scenario-empty-kicker mono">CANDIDATE GRID · NOT PROVIDED</span>
+              <strong>Waiting for approved price inputs</strong>
+              <p>Enter a comma-separated candidate price grid on the left. Each price will appear here with its constraint status. No winner is selected automatically.</p>
+              <div className="dp-scenario-empty-steps">
+                <span>01 · Unit cost</span>
+                <span>02 · Approved bounds</span>
+                <span>03 · Candidate prices</span>
+              </div>
+            </div>
+          ) : (
+            <>
+              <svg viewBox="0 0 580 104" className="svg-chart" role="img" aria-label="Scenario feasibility strip">
+                <line x1="28" y1="44" x2="552" y2="44" stroke="var(--border-strong)" strokeWidth="1.5" />
+                {validBounds && (
+                  <rect x="150" y="22" width="310" height="44" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" strokeOpacity=".5" />
+                )}
+                {candidates.map((price, index) => {
+                  const x = 28 + (index / Math.max(1, candidates.length - 1)) * 524;
+                  const inBounds = validBounds && price >= min && price <= max;
+                  return (
+                    <g key={price}>
+                      <circle cx={x} cy="44" r="6" fill={inBounds ? "var(--emerald)" : "var(--crimson)"} stroke="var(--bg-surface-solid)" strokeWidth="2" />
+                      <text x={x} y="96" textAnchor="middle" fill="var(--muted)" fontSize="9.5" fontFamily="var(--font-mono)">${price.toFixed(2)}</text>
+                    </g>
+                  );
+                })}
+              </svg>
+              <div className="dp-grid-2" style={{ marginTop: 12 }}>
+                {candidates.map((price) => {
               const marginRate = validCost ? ((price - cost) / price) * 100 : NaN;
               const feasible = validCost && validBounds && price >= min && price <= max && (!isNaN(marginRate) && marginRate >= parseFloat(margin));
               return (
-                <div key={price} style={{ border: "1px solid var(--border)", borderRadius: "var(--radius-sm)", padding: 10, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span className="mono" style={{ fontWeight: 700 }}>${price.toFixed(2)}</span>
-                  <span className={`dp-pill ${feasible ? "dp-pill-positive" : "dp-pill-crimson"}`}>{feasible ? "slot passes" : "blocked"}</span>
-                </div>
-              );
-            })}
-          </div>
+                  <div key={price} style={{ border: "1px solid var(--border)", borderRadius: "var(--radius-sm)", padding: 10, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span className="mono" style={{ fontWeight: 700 }}>${price.toFixed(2)}</span>
+                    <span className={`dp-pill ${feasible ? "dp-pill-positive" : "dp-pill-crimson"}`}>{feasible ? "slot passes" : "blocked"}</span>
+                  </div>
+                );
+              })}
+              </div>
+            </>
+          )}
         </Panel>
       </div>
     </div>
