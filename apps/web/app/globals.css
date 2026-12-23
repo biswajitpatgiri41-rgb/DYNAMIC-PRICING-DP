@@ -174,7 +174,7 @@ button { cursor: pointer; }
 /* Sidebar nav */
 .dp-nav { position: relative; flex: 1; padding: 14px 10px; display: flex; flex-direction: column; gap: 3px; }
 .dp-nav-label { padding: 6px 12px; color: var(--muted); font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-.dp-nav-indicator { position: absolute; left: 10px; right: 10px; height: 38px; border-radius: var(--radius-sm); background: var(--accent-soft); border: 1px solid var(--border-active); box-shadow: inset 3px 0 0 var(--accent), 0 0 18px var(--accent-glow); pointer-events: none; transition: transform 0.34s var(--ease-spring); z-index: 0; }
+.dp-nav-indicator { position: absolute; top: 0; left: 10px; right: 10px; height: 38px; border-radius: var(--radius-sm); background: var(--accent-soft); border: 1px solid var(--border-active); box-shadow: inset 3px 0 0 var(--accent), 0 0 18px var(--accent-glow); pointer-events: none; transition: transform 0.34s var(--ease-spring); z-index: 0; }
 .dp-nav-btn { position: relative; z-index: 1; height: 38px; width: 100%; display: flex; align-items: center; gap: 11px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink-2); text-align: left; font-size: 13px; font-weight: 500; transition: color 0.18s ease, background 0.18s ease; }
 .dp-nav-btn:hover { color: var(--ink); }
 .dp-nav-btn.active { color: var(--accent); font-weight: 650; }
