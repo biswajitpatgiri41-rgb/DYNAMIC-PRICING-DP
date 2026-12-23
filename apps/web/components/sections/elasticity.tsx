@@ -98,14 +98,14 @@ export function ElasticityPage({ summary }: { summary: ResearchSummary | null })
 
       <div className="dp-grid-12" style={{ marginTop: 16 }}>
         <Panel title="Aggregate ATE elasticity forest" subtitle="95% confidence intervals" className="dp-col-7" action={<Badge tone="accent">ATE</Badge>}>
-          <svg viewBox="0 0 860 220" className="svg-chart" role="img" aria-label="Elasticity forest plot">
+          <svg viewBox="0 0 860 300" className="svg-chart" role="img" aria-label="Elasticity forest plot">
             {[-1.75,-1.65,-1.55,-1.45,-1.35].map((tick) => {
               const x = 170 + ((tick + 1.75) / 0.40) * 610;
-              return <g key={tick}><line x1={x} y1="18" x2={x} y2="170" stroke="var(--chart-grid)" /><text x={x} y="188" textAnchor="middle" fill="var(--muted)" fontSize="9.5" fontFamily="var(--font-mono)">{tick.toFixed(2)}</text></g>;
+              return <g key={tick}><line x1={x} y1="20" x2={x} y2="248" stroke="var(--chart-grid)" /><text x={x} y="274" textAnchor="middle" fill="var(--muted)" fontSize="9.5" fontFamily="var(--font-mono)">{tick.toFixed(2)}</text></g>;
             })}
-            <line x1={170 + ((-1.567646 + 1.75)/0.40)*610} y1="12" x2={170 + ((-1.567646 + 1.75)/0.40)*610} y2="170" stroke="var(--accent)" strokeWidth="1" strokeDasharray="4 3" opacity=".7" />
+            <line x1={170 + ((-1.567646 + 1.75)/0.40)*610} y1="14" x2={170 + ((-1.567646 + 1.75)/0.40)*610} y2="248" stroke="var(--accent)" strokeWidth="1" strokeDasharray="4 3" opacity=".7" />
             {forest.map((row, index) => {
-              const y = 34 + index * 42;
+              const y = 42 + index * 57;
               const mx = (value: number) => 170 + ((value + 1.75) / 0.40) * 610;
               const lo = row.ate_elasticity_interval?.[0] ?? row.ate_elasticity;
               const hi = row.ate_elasticity_interval?.[1] ?? row.ate_elasticity;
