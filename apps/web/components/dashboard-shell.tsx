@@ -28,7 +28,6 @@ import { RegistryPage } from "./sections/registry";
 
 export type SectionId = "overview" | "forecast" | "elasticity" | "support" | "scenario" | "registry";
 type Theme = "dark" | "light" | "system";
-type MotionMode = "full" | "subtle" | "reduced";
 
 export type Health = { status: "healthy" | "degraded"; mode: "demo" | "real"; profit_recommendation_ready: boolean; message: string };
 export type ResearchSummary = {
@@ -98,15 +97,13 @@ export function DashboardShell() {
   const [identity, setIdentity] = useState<{authenticated:boolean; role:string|null}|null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [theme, setTheme] = useState<Theme>("dark");
+  const [theme, setTheme] = useState<Theme>("light");
   const [themeOpen, setThemeOpen] = useState(false);
-  const [motion, setMotion] = useState<MotionMode>("full");
   const [commandOpen, setCommandOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState("");
   const [commandIndex, setCommandIndex] = useState(0);
   const [toast, setToast] = useState("");
   const navRef = useRef<HTMLElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     // Remove bearer tokens left by the previous SPA-auth implementation.
@@ -158,7 +155,7 @@ export function DashboardShell() {
 
   useEffect(() => {
     const savedTheme = localStorage.getItem("dp_theme") as Theme | null;
-    const nextTheme = savedTheme ?? "dark";
+    const nextTheme = savedTheme ?? "light";
     applyTheme(nextTheme);
 
   }, []);
@@ -188,51 +185,6 @@ export function DashboardShell() {
     return () => window.removeEventListener("keydown", handler);
   });
 
-  useEffect(() => {
-    if (motion === "reduced") return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    let frame = 0;
-    const nodes = Array.from({ length: 42 }, () => ({
-      x: Math.random() * window.innerWidth,
-      y: Math.random() * window.innerHeight,
-      vx: (Math.random() - 0.5) * 0.24,
-      vy: (Math.random() - 0.5) * 0.24,
-      r: 1.2 + Math.random(),
-    }));
-    const draw = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      if (canvas.width !== window.innerWidth * dpr || canvas.height !== window.innerHeight * dpr) {
-        canvas.width = window.innerWidth * dpr;
-        canvas.height = window.innerHeight * dpr;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      }
-      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-      const dark = document.documentElement.dataset.theme !== "light";
-      ctx.fillStyle = dark ? "rgba(56,189,248,.08)" : "rgba(2,132,199,.09)";
-      for (let x = 32; x < window.innerWidth; x += 64) {
-        for (let y = 32; y < window.innerHeight; y += 64) ctx.fillRect(x, y, 1.5, 1.5);
-      }
-      for (let i = 0; i < nodes.length; i++) {
-        const n = nodes[i];
-        if (motion === "full") {
-          n.x += n.vx; n.y += n.vy;
-          if (n.x < 0 || n.x > window.innerWidth) n.vx *= -1;
-          if (n.y < 0 || n.y > window.innerHeight) n.vy *= -1;
-        }
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-        ctx.fillStyle = dark ? "rgba(56,189,248,.38)" : "rgba(3,105,161,.28)";
-        ctx.fill();
-      }
-      frame = requestAnimationFrame(draw);
-    };
-    draw();
-    return () => cancelAnimationFrame(frame);
-  }, [motion, theme]);
-
   const activeLabel = navigation.find((item) => item.id === active)?.title ?? "Executive Telemetry";
 
   const commands = [
@@ -240,7 +192,6 @@ export function DashboardShell() {
     { group: "Theme", label: "Switch to Dark Theme", run: () => applyTheme("dark") },
     { group: "Theme", label: "Switch to Light Theme", run: () => applyTheme("light") },
     { group: "Theme", label: "Use System Theme", run: () => applyTheme("system") },
-    { group: "Motion", label: "Cycle FX Mode", run: () => cycleMotion() },
   ];
 
   const commandMatches = commands.filter((item) => `${item.group} ${item.label}`.toLowerCase().includes(commandQuery.toLowerCase()));
@@ -259,14 +210,6 @@ export function DashboardShell() {
     } else {
       root.dataset.theme = resolved;
     }
-  }
-
-  function cycleMotion() {
-    const order: MotionMode[] = ["full", "subtle", "reduced"];
-    const next = order[(order.indexOf(motion) + 1) % order.length];
-    setMotion(next);
-    localStorage.setItem("dp_motion", next);
-    setToast(`Motion mode: ${next.toUpperCase()}`);
   }
 
   function selectSection(id: SectionId) {
@@ -349,7 +292,7 @@ export function DashboardShell() {
         <div className="dp-brand-left">
           <div className="dp-brand-mark" aria-hidden="true">
             <svg viewBox="0 0 36 36" fill="none">
-              <circle cx="18" cy="18" r="16" stroke="var(--accent)" strokeWidth=".9" strokeDasharray="3 4" opacity=".65" style={{ transformOrigin: "center", animation: motion === "full" ? "orbit 16s linear infinite" : "none" }} />
+              <circle cx="18" cy="18" r="16" stroke="#d2ad6e" strokeWidth=".9" strokeDasharray="3 4" opacity=".9" />
               <polygon points="18,4 30,11 30,25 18,32 6,25 6,11" fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth="1.5" />
               <path d="M12 22l4-4 3 3 5-6" stroke="var(--accent)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -366,7 +309,7 @@ export function DashboardShell() {
           )}
           <div className="dp-brand-copy">
             <div className="dp-brand-title">Dynamic Pricing — DP</div>
-            <div className="dp-brand-sub mono">Phase 7 Console</div>
+            <div className="dp-brand-sub mono">Research &amp; Analytics</div>
           </div>
         </div>
       </div>
@@ -424,9 +367,7 @@ export function DashboardShell() {
 
   return (
     <div className="dp-app">
-      <canvas ref={canvasRef} id="telemetryCanvas" aria-hidden="true" />
-      <div className="dp-init-beam active" />
-      <div className="dp-init-chip mono"><span className="dp-dot" />ARTIFACT PROVENANCE INCOMPLETE</div>
+      <div className="dp-brand-rule" aria-hidden="true" />
       {mobileOpen && <button type="button" aria-label="Close navigation" className="dp-mobile-backdrop" onClick={() => setMobileOpen(false)} />}
       {sidebar}
       <div className={`dp-main ${collapsed ? "expanded" : ""}`}>
@@ -447,7 +388,6 @@ export function DashboardShell() {
             <button type="button" className="dp-icon-btn hide-sm" onClick={() => { void refreshApplicationState(); setToast("Application state refreshed"); }} title="Refresh backend state"><RefreshCw size={14} /></button>
             <button type="button" className="dp-icon-btn hide-sm" onClick={exportJson} title="Export research summary"><RotateCcw size={14} /></button>
             <button type="button" className="dp-icon-btn hide-sm" onClick={exportCsv} title="Export ATE CSV">CSV</button>
-            <button type="button" className="dp-icon-btn" onClick={() => cycleMotion()} title="Motion mode">{motion === "full" ? "FX" : motion === "subtle" ? "ST" : "RX"}</button>
             <div className="dp-theme-wrap">
               <button type="button" className="dp-icon-btn" onClick={() => setThemeOpen((value) => !value)} aria-label="Theme selector">
                 {theme === "dark" ? <Moon size={14} /> : theme === "light" ? <Sun size={14} /> : <Menu size={14} />}
