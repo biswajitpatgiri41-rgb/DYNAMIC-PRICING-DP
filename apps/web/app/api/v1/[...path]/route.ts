@@ -5,6 +5,45 @@ type RouteContext = { params: Promise<{ path: string[] }> };
 const INTERNAL_API_BASE = (process.env.API_INTERNAL_BASE_URL ?? "http://127.0.0.1:8000").replace(/\/+$/, "");
 const PUBLIC_GET_PATHS = new Set(["health", "ready", "auth/config"]);
 const ALLOWED_METHODS = new Set(["GET", "POST"]);
+const RETRYABLE_UPSTREAM_STATUSES = new Set([502, 503, 504]);
+const GET_ATTEMPT_TIMEOUT_MS = 70_000;
+const GET_MAX_ATTEMPTS = 2;
+
+// Render Free services can be asleep when the first visitor arrives. Retry
+// safe GETs while the instance wakes; never replay POSTs or analytical writes.
+async function fetchWithWarmupRetry(url: string, init: RequestInit = {}): Promise<Response> {
+  const method = (init.method ?? "GET").toUpperCase();
+  const attempts = method === "GET" ? GET_MAX_ATTEMPTS : 1;
+  let lastError: unknown;
+
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      const response = await fetch(url, {
+        ...init,
+        cache: "no-store",
+        ...(method === "GET" ? { signal: AbortSignal.timeout(GET_ATTEMPT_TIMEOUT_MS) } : {}),
+      });
+
+      if (
+        method === "GET" &&
+        RETRYABLE_UPSTREAM_STATUSES.has(response.status) &&
+        attempt < attempts
+      ) {
+        await response.body?.cancel().catch(() => undefined);
+        await new Promise((resolve) => setTimeout(resolve, 1_500));
+        continue;
+      }
+
+      return response;
+    } catch (error) {
+      lastError = error;
+      if (attempt >= attempts) break;
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error("The API service did not respond.");
+}
 
 async function proxy(request: NextRequest, context: RouteContext): Promise<Response> {
   if (!ALLOWED_METHODS.has(request.method)) {
@@ -22,8 +61,14 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     // use. Only honor that mode when the backend explicitly reports that auth
     // is not required; production returns true and remains cookie-gated.
     try {
-      const configResponse = await fetch(`${INTERNAL_API_BASE}/api/v1/auth/config`, { cache: "no-store" });
+      const configResponse = await fetchWithWarmupRetry(`${INTERNAL_API_BASE}/api/v1/auth/config`);
       if (!configResponse.ok) {
+        if (RETRYABLE_UPSTREAM_STATUSES.has(configResponse.status)) {
+          return NextResponse.json(
+            { detail: "The research API is waking up or temporarily unavailable. Wait a few seconds, then retry." },
+            { status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "5" } },
+          );
+        }
         return NextResponse.json({ detail: "Authentication required." }, { status: 401 });
       }
       const authConfig = await configResponse.json() as { authentication_required?: boolean };
@@ -50,11 +95,10 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
   if (sessionToken) headers.set("authorization", `Bearer ${sessionToken}`);
 
   try {
-    const upstream = await fetch(target, {
+    const upstream = await fetchWithWarmupRetry(target, {
       method: request.method,
       headers,
       body: request.method === "POST" ? await request.arrayBuffer() : undefined,
-      cache: "no-store",
       redirect: "manual",
     });
     const responseHeaders = new Headers();
@@ -69,7 +113,16 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     responseHeaders.set("Cache-Control", "no-store");
     return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
   } catch {
-    return NextResponse.json({ detail: "The private API service is unavailable." }, { status: 502 });
+    return NextResponse.json(
+      { detail: "The research API is waking up or temporarily unavailable. Wait a few seconds, then retry." },
+      {
+        status: 503,
+        headers: {
+          "Cache-Control": "no-store",
+          "Retry-After": "5",
+        },
+      },
+    );
   }
 }
 
