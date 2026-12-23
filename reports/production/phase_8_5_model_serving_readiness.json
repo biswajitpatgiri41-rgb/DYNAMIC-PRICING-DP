@@ -1,0 +1,95 @@
+{
+  "timestamp": "2026-12-22",
+  "phase": "8.5_MODEL_SERVING_INTEGRATION",
+  "overall_status": "BLOCKED",
+  "scope": "Local model serving and application security integration; no production deployment was performed.",
+  "research_freeze": {
+    "dp01_dp06_retrained": false,
+    "frozen_research_artifacts_modified": false,
+    "experimental_dml_promoted": false
+  },
+  "model_serving": {
+    "demand_model": {
+      "artifact": "artifacts/demand_model/lightgbm_demand.joblib",
+      "load_status": "PASS",
+      "feature_contract": "14_FEATURES_VERIFIED",
+      "prediction_inverse": "expm1_with_zero_clipping",
+      "production_trust": "NOT_VERIFIED",
+      "runtime_version_set": "PINNED_IN_requirements-model-serving.txt"
+    },
+    "original_linear_dml": {
+      "artifact": "artifacts/causal_model/linear_dml.joblib",
+      "paired_encoder": "artifacts/causal_model/dml_effect_modifier_encoder.joblib",
+      "deserialization": "PASS",
+      "modifier_schema": "PASS",
+      "identity_effect_probe": "PASS",
+      "identity_interval_probe": "PASS",
+      "production_trust": "NOT_VERIFIED",
+      "served_model": true
+    },
+    "experimental_audited_v2_dml": {
+      "deserialization_and_identity_probe": "PASS_READ_ONLY",
+      "promoted_to_serving": false
+    },
+    "demand_backtest_readback": {
+      "status": "PASS",
+      "test_observations": 73266,
+      "mae": 5.883048790618641,
+      "rmse": 12.98037442936301,
+      "wape": 0.3113377153987255,
+      "retrained": false
+    }
+  },
+  "application_integration": {
+    "forecast_endpoint": "PASS_LOCAL_REAL_MODEL_SMOKE",
+    "conditional_dml_endpoint": "PASS_LOCAL_REAL_MODEL_SMOKE",
+    "audit_run_persistence": "PASS_LOCAL_JSONL_SMOKE",
+    "nextjs_bff_proxy": "PASS_LOCAL_HTTP_SMOKE",
+    "bff_production_session_gate": "IMPLEMENTED_NOT_END_TO_END_VERIFIED_WITH_PRODUCTION_OIDC",
+    "bff_local_auth_disabled_mode": "PASS",
+    "bff_same_origin_logout": "PASS_200_COOKIE_EXPIRY",
+    "bff_cross_origin_logout": "PASS_403",
+    "live_oidc_provider_flow": "NOT_VERIFIED"
+  },
+  "security": {
+    "browser_bearer_token_storage": "REMOVED_SESSIONSTORAGE_TOKEN_FLOW",
+    "server_session_cookie": "HTTPONLY_SAMESITE_LAX_SECURE_IN_PRODUCTION",
+    "pkce_state_and_verifier": "SERVER_SIDE_SHORT_LIVED_HTTPONLY_COOKIES",
+    "same_origin_write_check": "IMPLEMENTED_AND_LOCALLY_TESTED",
+    "external_security_review": "NOT_PERFORMED"
+  },
+  "software_validation": {
+    "research_tests": "PASS",
+    "research_test_count": 116,
+    "api_tests": "PASS",
+    "api_test_count": 31,
+    "frontend_lint": "PASS",
+    "frontend_production_build": "PASS",
+    "python_compileall": "PASS",
+    "project_notebook_validation": "PASS_DP01_DP05",
+    "pip_check": "PASS_NO_BROKEN_REQUIREMENTS"
+  },
+  "production_gates": {
+    "production_env_file": "NOT_PRESENT",
+    "docker_engine": "NOT_AVAILABLE",
+    "postgresql_production_runtime": "NOT_VERIFIED",
+    "oidc_provider_and_roles": "NOT_CONFIGURED",
+    "public_dns_and_https": "NOT_VERIFIED",
+    "independent_trusted_model_hashes": "NOT_AVAILABLE",
+    "independent_json_manifest_provenance": "NOT_VERIFIED",
+    "postgresql_backup_restore": "NOT_VERIFIED",
+    "monitoring_and_alerting": "NOT_CONFIGURED",
+    "git_repository": "NOT_INITIALIZED",
+    "phase_6_6_hosted_colab_25_of_25_readback": "OUTSTANDING"
+  },
+  "governance": {
+    "causal_validity": "NOT_ESTABLISHED",
+    "business_readiness": "NOT_READY",
+    "profit_recommendation_ready": false,
+    "automated_price_recommendations_enabled": false,
+    "retailer_writeback_enabled": false,
+    "support_evaluator": "NOT_IMPLEMENTED",
+    "local_product_store_price_support": "NOT_VERIFIED"
+  },
+  "release_decision": "BLOCKED_NOT_PRODUCTION_READY"
+}

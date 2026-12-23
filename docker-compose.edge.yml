@@ -1,0 +1,25 @@
+services:
+  caddy:
+    image: caddy:2.11-alpine
+    environment:
+      DP_DOMAIN: ${DP_DOMAIN:?Set DP_DOMAIN to a public DNS name}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL to an ACME contact email}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./infra/caddy:/etc/caddy:ro
+      - dp_caddy_data:/data
+      - dp_caddy_config:/config
+    depends_on:
+      web:
+        condition: service_started
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  dp_caddy_data:
+  dp_caddy_config:

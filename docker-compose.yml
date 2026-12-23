@@ -1,0 +1,96 @@
+services:
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: dynamic_pricing
+      POSTGRES_USER: ${DP_DB_USER:-dp_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      - dp_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    environment:
+      DP_DATABASE_URL: postgresql+psycopg://${DP_DB_USER:-dp_app}:${POSTGRES_PASSWORD}@database:5432/dynamic_pricing
+      DP_DEMO_MODE: ${DP_DEMO_MODE:-false}
+      DP_OPERATING_MODE: ${DP_OPERATING_MODE:-research_only}
+      DP_TRUSTED_MODEL_SHA256: ${DP_TRUSTED_MODEL_SHA256:?Set DP_TRUSTED_MODEL_SHA256 in .env}
+      DP_ARTIFACT_ROOT: /private/artifacts
+      DP_DATA_ROOT: /private/artifacts/datasets/processed
+      DP_SUPPORT_ROOT: /private/artifacts/reports/causal_validation/audited_v2
+      DP_MANIFEST_ROOT: /private/artifacts/reports/causal_validation
+      DP_AUDIT_DIR: /var/lib/dp/audit
+      DP_CORS_ORIGINS: "${DP_CORS_ORIGINS:-[]}"
+      DP_ENVIRONMENT: production
+      DP_OIDC_ISSUER: ${DP_OIDC_ISSUER:-}
+      DP_OIDC_AUDIENCE: ${DP_OIDC_AUDIENCE:-}
+      DP_OIDC_JWKS_URL: ${DP_OIDC_JWKS_URL:-}
+      DP_OIDC_ALLOWED_ALGORITHMS: '${DP_OIDC_ALLOWED_ALGORITHMS:-["RS256"]}'
+      DP_OIDC_ROLE_CLAIM: ${DP_OIDC_ROLE_CLAIM:-roles}
+      DP_OIDC_CLIENT_ID: ${DP_OIDC_CLIENT_ID:-}
+      DP_OIDC_AUTHORIZE_URL: ${DP_OIDC_AUTHORIZE_URL:-}
+      DP_OIDC_TOKEN_URL: ${DP_OIDC_TOKEN_URL:-}
+      DP_OIDC_LOGOUT_URL: ${DP_OIDC_LOGOUT_URL:-}
+      DP_OIDC_REDIRECT_URI: ${DP_OIDC_REDIRECT_URI:-}
+    volumes:
+      - type: bind
+        source: ${DP_PRIVATE_ARTIFACT_ROOT:?Set DP_PRIVATE_ARTIFACT_ROOT to the private synchronized artifact root}
+        target: /private/artifacts
+        read_only: true
+      - dp_audit:/var/lib/dp/audit
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+      database:
+        condition: service_healthy
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:rw,nosuid,noexec,size=64m
+    restart: unless-stopped
+
+  migrations:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    environment:
+      DP_DATABASE_URL: postgresql+psycopg://${DP_DB_USER:-dp_app}:${POSTGRES_PASSWORD}@database:5432/dynamic_pricing
+    depends_on:
+      database:
+        condition: service_healthy
+    command: ["python","-m","alembic","upgrade","head"]
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        API_INTERNAL_BASE_URL: http://api:8000
+    environment:
+      API_INTERNAL_BASE_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+
+volumes:
+  dp_postgres:
+  dp_audit:

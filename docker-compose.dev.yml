@@ -1,0 +1,7 @@
+services:
+  api:
+    environment:
+      DP_ENVIRONMENT: local
+      DP_DEMO_MODE: "true"
+    ports:
+      - "127.0.0.1:8000:8000"

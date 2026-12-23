@@ -1,0 +1,2693 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-motion="full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dynamic Pricing — DP | Phase 7 Research Console</title>
+
+  <!-- Optional non-blocking Google Fonts with instant geometric system fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS — DEEP TELEMETRY OBSIDIAN & ARCHITECTURAL TITANIUM
+       ========================================================================== */
+    :root {
+      --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-snap: cubic-bezier(0.32, 0.72, 0, 1);
+      --sidebar-w: 248px;
+      --sidebar-collapsed-w: 74px;
+      --header-h: 64px;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+    }
+
+    [data-theme="dark"] {
+      --bg-canvas: #030712;
+      --bg-sidebar: #050b16;
+      --bg-surface: rgba(9, 17, 32, 0.74);
+      --bg-surface-solid: #0a1426;
+      --bg-elevated: rgba(14, 25, 45, 0.86);
+      --bg-hover: rgba(56, 189, 248, 0.08);
+      --border: rgba(56, 189, 248, 0.14);
+      --border-strong: rgba(56, 189, 248, 0.34);
+      --border-active: rgba(56, 189, 248, 0.46);
+      --ink: #F0F6FC;
+      --ink-2: #9FB1C6;
+      --muted: #5E748D;
+      --accent: #38BDF8;
+      --accent-2: #0EA5E9;
+      --cobalt: #60A5FA;
+      --signal: #E0F2FE;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --accent-glow: rgba(56, 189, 248, 0.28);
+      --emerald: #34D399;
+      --emerald-soft: rgba(52, 211, 153, 0.12);
+      --amber: #FBBF24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --crimson: #F87171;
+      --crimson-soft: rgba(248, 113, 113, 0.12);
+      --chart-grid: rgba(148, 163, 184, 0.12);
+      --chart-band: rgba(56, 189, 248, 0.15);
+      --chart-band-2: rgba(96, 165, 250, 0.15);
+      --sheen: rgba(56, 189, 248, 0.09);
+      --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      --shadow-float: 0 18px 48px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(56, 189, 248, 0.22);
+      --backdrop-blur: blur(18px) saturate(140%);
+      --mesh-alpha: 0.78;
+    }
+
+    [data-theme="light"] {
+      --bg-canvas: #F1F5FA;
+      --bg-sidebar: #F8FAFD;
+      --bg-surface: rgba(255, 255, 255, 0.85);
+      --bg-surface-solid: #FFFFFF;
+      --bg-elevated: #FFFFFF;
+      --bg-hover: rgba(2, 132, 199, 0.07);
+      --border: rgba(15, 76, 129, 0.12);
+      --border-strong: rgba(15, 76, 129, 0.26);
+      --border-active: rgba(2, 132, 199, 0.44);
+      --ink: #0A1929;
+      --ink-2: #334B66;
+      --muted: #647C96;
+      --accent: #0369A1;
+      --accent-2: #0284C7;
+      --cobalt: #1D4ED8;
+      --signal: #0C4A6E;
+      --accent-soft: rgba(2, 132, 199, 0.10);
+      --accent-glow: rgba(2, 132, 199, 0.18);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.10);
+      --amber: #B45309;
+      --amber-soft: rgba(180, 83, 9, 0.10);
+      --crimson: #DC2626;
+      --crimson-soft: rgba(220, 38, 38, 0.10);
+      --chart-grid: rgba(15, 76, 129, 0.09);
+      --chart-band: rgba(2, 132, 199, 0.13);
+      --chart-band-2: rgba(29, 78, 216, 0.12);
+      --sheen: rgba(2, 132, 199, 0.055);
+      --shadow-card: 0 4px 20px rgba(10, 25, 41, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      --shadow-float: 0 16px 40px rgba(10, 25, 41, 0.14), 0 0 0 1px rgba(2, 132, 199, 0.18);
+      --backdrop-blur: blur(16px);
+      --mesh-alpha: 0.34;
+    }
+
+    /* ==========================================================================
+       2. RESET, BASE & VIEW TRANSITION API RIPPLE
+       ========================================================================== */
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg-canvas);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+      transition: background-color 0.28s var(--ease-spring), color 0.28s var(--ease-spring);
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    h1, h2, h3, h4, p { margin: 0; }
+    button, input, select { font-family: inherit; color: inherit; }
+
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none;
+      mix-blend-mode: normal;
+    }
+    ::view-transition-old(root) { z-index: 1; }
+    ::view-transition-new(root) { z-index: 9999; }
+
+    /* ==========================================================================
+       3. AMBIENT CANVAS TELEMETRY MESH & INIT OPTICAL SWEEP
+       ========================================================================== */
+    #telemetryCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+      opacity: var(--mesh-alpha);
+      transition: opacity 0.35s ease;
+    }
+
+    .init-beam {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), var(--cobalt), transparent);
+      box-shadow: 0 0 18px var(--accent);
+      z-index: 120;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    .init-beam.active {
+      animation: scanSweep 1.05s var(--ease-spring) forwards;
+    }
+    @keyframes scanSweep {
+      0% { opacity: 0; transform: translateY(0); }
+      15% { opacity: 1; }
+      85% { opacity: 0.9; transform: translateY(100vh); }
+      100% { opacity: 0; transform: translateY(100vh); }
+    }
+
+    .init-chip {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translate(-50%, -24px);
+      z-index: 121;
+      pointer-events: none;
+      background: var(--bg-elevated);
+      backdrop-filter: var(--backdrop-blur);
+      border: 1px solid var(--border-active);
+      box-shadow: var(--shadow-float);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.35s var(--ease-spring);
+    }
+    .init-chip.visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* ==========================================================================
+       4. APP SHELL — GLASS SIDEBAR & FROSTED HEADER
+       ========================================================================== */
+    .app-shell {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 40;
+      transition: width 0.32s var(--ease-spring), transform 0.32s var(--ease-spring), background-color 0.25s ease, border-color 0.25s ease;
+    }
+    .sidebar.collapsed { width: var(--sidebar-collapsed-w); }
+
+    .brand-bar {
+      height: var(--header-h);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      overflow: hidden;
+    }
+    .brand-hex {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .brand-orbit {
+      transform-origin: center;
+      animation: orbitSlow 16s linear infinite;
+    }
+    @keyframes orbitSlow {
+      to { transform: rotate(360deg); }
+    }
+    .brand-copy {
+      white-space: nowrap;
+      overflow: hidden;
+      transition: opacity 0.2s ease, width 0.2s ease;
+    }
+    .brand-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+    .brand-sub {
+      font-size: 10.5px;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .sidebar.collapsed .brand-copy,
+    .sidebar.collapsed .nav-text,
+    .sidebar.collapsed .nav-group-label,
+    .sidebar.collapsed .beacon-copy {
+      opacity: 0;
+      width: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .sidebar-nav {
+      position: relative;
+      flex: 1;
+      padding: 14px 10px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .nav-group-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      padding: 6px 12px 6px;
+      white-space: nowrap;
+    }
+
+    /* Sliding shared-element nav highlight */
+    .nav-indicator {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      height: 38px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-soft);
+      border: 1px solid var(--border-active);
+      box-shadow: inset 3px 0 0 var(--accent), 0 0 18px var(--accent-glow);
+      pointer-events: none;
+      z-index: 0;
+      transition: transform 0.34s var(--ease-spring), height 0.34s var(--ease-spring), opacity 0.2s ease;
+    }
+
+    .nav-btn {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      height: 38px;
+      padding: 0 12px;
+      border: none;
+      background: transparent;
+      border-radius: var(--radius-sm);
+      color: var(--ink-2);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+      transition: color 0.18s ease;
+    }
+    .nav-btn:hover { color: var(--ink); }
+    .nav-btn.active { color: var(--accent); font-weight: 600; }
+    .nav-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .nav-text { white-space: nowrap; transition: opacity 0.18s ease; }
+
+    .sidebar-footer {
+      padding: 12px 10px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .beacon-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .beacon-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      flex-shrink: 0;
+      box-shadow: 0 0 0 0 var(--emerald);
+      animation: pulseRing 2.2s ease-out infinite;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55); }
+      70% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+    }
+    .pulse-amber {
+      animation: pulseAmber 2.1s ease-out infinite;
+    }
+    @keyframes pulseAmber {
+      0% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.55); }
+      70% { box-shadow: 0 0 0 6px rgba(251, 191, 36, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); }
+    }
+
+    /* Main Area */
+    .main-shell {
+      flex: 1;
+      margin-left: var(--sidebar-w);
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      transition: margin-left 0.32s var(--ease-spring);
+    }
+    .main-shell.expanded { margin-left: var(--sidebar-collapsed-w); }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      height: var(--header-h);
+      background: var(--bg-surface);
+      backdrop-filter: var(--backdrop-blur);
+      -webkit-backdrop-filter: var(--backdrop-blur);
+      border-bottom: 1px solid var(--border);
+      padding: 0 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 30;
+    }
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .breadcrumb-current {
+      color: var(--ink);
+      font-weight: 600;
+      animation: fadeSlideRight 0.28s var(--ease-spring) forwards;
+    }
+    @keyframes fadeSlideRight {
+      from { opacity: 0; transform: translateX(-6px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .main-content {
+      padding: 22px 24px 48px;
+      max-width: 1460px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+    }
+
+    /* ==========================================================================
+       5. GLASS CARDS, CORNER RETICLES, SHEEN & 3D MICRO-TILT
+       ========================================================================== */
+    .card {
+      position: relative;
+      background: var(--bg-surface);
+      backdrop-filter: var(--backdrop-blur);
+      -webkit-backdrop-filter: var(--backdrop-blur);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      transition: border-color 0.22s ease, transform 0.22s var(--ease-spring), box-shadow 0.22s ease;
+      overflow: hidden;
+      transform-style: preserve-3d;
+    }
+
+    /* Pointer tracking radial light sheen */
+    .card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 0%), var(--sheen), transparent 62%);
+      opacity: 0;
+      transition: opacity 0.28s ease;
+      z-index: 0;
+    }
+    .card:hover::before { opacity: 1; }
+    .card:hover { border-color: var(--border-strong); }
+
+    .card > * { position: relative; z-index: 1; }
+
+    /* Spatial 8px Corner Reticles */
+    .reticle {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      pointer-events: none;
+      z-index: 3;
+      border-color: var(--accent);
+      opacity: 0.34;
+      transition: opacity 0.22s ease, width 0.22s var(--ease-spring), height 0.22s var(--ease-spring);
+    }
+    .reticle-tl { top: 0; left: 0; border-top: 1.5px solid var(--accent); border-left: 1.5px solid var(--accent); border-top-left-radius: var(--radius-lg); }
+    .reticle-tr { top: 0; right: 0; border-top: 1.5px solid var(--accent); border-right: 1.5px solid var(--accent); border-top-right-radius: var(--radius-lg); }
+    .reticle-bl { bottom: 0; left: 0; border-bottom: 1.5px solid var(--accent); border-left: 1.5px solid var(--accent); border-bottom-left-radius: var(--radius-lg); }
+    .reticle-br { bottom: 0; right: 0; border-bottom: 1.5px solid var(--accent); border-right: 1.5px solid var(--accent); border-bottom-right-radius: var(--radius-lg); }
+    .card:hover .reticle { opacity: 0.85; width: 13px; height: 13px; }
+
+    .card-header {
+      padding: 15px 18px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+    .card-subtitle {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .card-body { padding: 16px 18px; }
+    .card-footer {
+      padding: 10px 18px;
+      border-top: 1px solid var(--border);
+      background: rgba(125, 150, 180, 0.04);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Staggered Choreography */
+    .stagger-in {
+      opacity: 0;
+      transform: translateY(14px);
+      animation: cardEnter 0.46s var(--ease-spring) forwards;
+    }
+    @keyframes cardEnter {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Guardrail Shake on Blocked Submit */
+    .shake-blocked {
+      animation: shakeErr 0.42s ease-in-out;
+      border-color: var(--crimson) !important;
+      box-shadow: 0 0 0 2px var(--crimson-soft), var(--shadow-card) !important;
+    }
+    @keyframes shakeErr {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    /* ==========================================================================
+       6. BUTTONS, PILLS, SLIDING SEGMENTED CONTROLS, INPUTS, TABLES
+       ========================================================================== */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .pill-accent { background: var(--accent-soft); color: var(--accent); border-color: var(--border-active); }
+    .pill-emerald { background: var(--emerald-soft); color: var(--emerald); border-color: rgba(52, 211, 153, 0.28); }
+    .pill-amber { background: var(--amber-soft); color: var(--amber); border-color: rgba(251, 191, 36, 0.28); }
+    .pill-crimson { background: var(--crimson-soft); color: var(--crimson); border-color: rgba(248, 113, 113, 0.28); }
+    .pill-neutral { background: rgba(125, 150, 180, 0.10); color: var(--ink-2); border-color: var(--border); }
+
+    .dot { width: 6.5px; height: 6.5px; border-radius: 50%; flex-shrink: 0; }
+
+    .btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6.5px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      overflow: hidden;
+      transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.14s var(--ease-spring), color 0.18s ease;
+    }
+    .btn:hover { border-color: var(--border-active); background: var(--bg-hover); }
+    .btn:active { transform: scale(0.97); }
+    .btn-icon { width: 32px; height: 32px; padding: 0; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-2), var(--accent));
+      border-color: var(--accent);
+      color: #030712;
+      font-weight: 600;
+    }
+    [data-theme="light"] .btn-primary { color: #FFFFFF; }
+    .btn-primary::after {
+      content: '';
+      position: absolute;
+      top: 0; left: -100%; width: 60%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.38), transparent);
+      transform: skewX(-20deg);
+      transition: left 0.55s ease;
+    }
+    .btn-primary:hover::after { left: 140%; }
+
+    /* Sliding Pill Segmented Control */
+    .seg-bar {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 2.5px;
+      gap: 2px;
+    }
+    .seg-pill {
+      position: absolute;
+      top: 2.5px;
+      bottom: 2.5px;
+      left: 0;
+      border-radius: 4.5px;
+      background: var(--accent-soft);
+      border: 1px solid var(--border-active);
+      transition: transform 0.28s var(--ease-spring), width 0.28s var(--ease-spring);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .seg-btn {
+      position: relative;
+      z-index: 1;
+      border: none;
+      background: transparent;
+      color: var(--ink-2);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 4.5px 11px;
+      border-radius: 4.5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.18s ease;
+    }
+    .seg-btn:hover { color: var(--ink); }
+    .seg-btn.active { color: var(--accent); font-weight: 600; }
+
+    /* Inputs */
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-2);
+      margin-bottom: 5px;
+    }
+    .input {
+      width: 100%;
+      padding: 7.5px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--ink);
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--bg-surface-solid);
+      box-shadow: 0 0 10px var(--accent-glow);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.18); }
+
+    /* Tables */
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table.t-table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+    table.t-table th {
+      padding: 9px 12px;
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      background: rgba(125, 150, 180, 0.05);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+    table.t-table th:hover { color: var(--ink); }
+    table.t-table td {
+      padding: 9.5px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      transition: background-color 0.15s ease;
+    }
+    table.t-table tbody tr:last-child td { border-bottom: none; }
+    table.t-table tbody tr:hover td,
+    table.t-table tbody tr.hl td { background: var(--bg-hover); }
+
+    /* Hash shimmer on hover */
+    .hash-chip {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      overflow: hidden;
+      padding: 2px 6px;
+      border-radius: 4px;
+      transition: background-color 0.18s ease;
+    }
+    .hash-chip:hover { background: var(--accent-soft); }
+
+    /* Governance Banner */
+    .gov-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 11px 16px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      backdrop-filter: var(--backdrop-blur);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--amber);
+    }
+
+    /* Grids */
+    .stack { display: flex; flex-direction: column; gap: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .grid-12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+    .col-4 { grid-column: span 4; }
+    .col-5 { grid-column: span 5; }
+    .col-6 { grid-column: span 6; }
+    .col-7 { grid-column: span 7; }
+    .col-8 { grid-column: span 8; }
+
+    /* ==========================================================================
+       7. SVG TELEMETRY & CHART ANIMATIONS
+       ========================================================================== */
+    .svg-chart { width: 100%; height: auto; display: block; overflow: visible; }
+
+    .draw-line {
+      stroke-dasharray: 1600;
+      stroke-dashoffset: 1600;
+      animation: drawLine 0.9s var(--ease-spring) forwards;
+    }
+    @keyframes drawLine { to { stroke-dashoffset: 0; } }
+
+    .grow-x {
+      transform-origin: left center;
+      transform: scaleX(0);
+      animation: growX 0.65s var(--ease-spring) forwards;
+    }
+    @keyframes growX { to { transform: scaleX(1); } }
+
+    .flow-dash {
+      stroke-dasharray: 6 10;
+      animation: dashFlow 1.6s linear infinite;
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -32; }
+    }
+
+    .vernier-spin {
+      transform-origin: center;
+      animation: orbitSlow 22s linear infinite reverse;
+    }
+
+    .beacon-halo {
+      transform-origin: center;
+      animation: haloPulse 2.4s ease-out infinite;
+    }
+    @keyframes haloPulse {
+      0% { transform: scale(1); opacity: 0.6; }
+      100% { transform: scale(2.4); opacity: 0; }
+    }
+
+    .laser-scan-line {
+      animation: laserSweep 3.2s ease-in-out infinite alternate;
+    }
+    @keyframes laserSweep {
+      from { transform: translateX(0); }
+      to { transform: translateX(736px); }
+    }
+
+    /* ==========================================================================
+       8. TOOLTIP, MODALS, COMMAND PALETTE, TOASTS
+       ========================================================================== */
+    .tooltip {
+      position: fixed;
+      z-index: 90;
+      pointer-events: none;
+      opacity: 0;
+      background: var(--bg-elevated);
+      backdrop-filter: var(--backdrop-blur);
+      border: 1px solid var(--border-active);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-float);
+      padding: 10px 12px;
+      font-size: 11.5px;
+      color: var(--ink);
+      max-width: 310px;
+      transition: opacity 0.12s ease;
+    }
+    .tooltip.visible { opacity: 1; }
+    .tt-title { font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+    .tt-row { display: flex; justify-content: space-between; gap: 14px; margin-top: 2px; }
+    .tt-k { color: var(--muted); }
+    .tt-v { font-family: var(--font-mono); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 7, 18, 0.56);
+      backdrop-filter: blur(6px);
+      z-index: 100;
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 10vh 16px 24px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-panel {
+      width: 100%;
+      max-width: 560px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-active);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-float);
+      overflow: hidden;
+      animation: cardEnter 0.24s var(--ease-spring) forwards;
+    }
+    .cmd-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 15px;
+      border-bottom: 1px solid var(--border);
+    }
+    .cmd-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 14px;
+      color: var(--ink);
+    }
+    .cmd-list { max-height: 340px; overflow-y: auto; padding: 6px; }
+    .cmd-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 11px;
+      border: none;
+      background: transparent;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 12.5px;
+      color: var(--ink);
+      text-align: left;
+      transition: background-color 0.14s ease;
+    }
+    .cmd-item:hover, .cmd-item.selected { background: var(--accent-soft); color: var(--accent); }
+
+    .toast-stack {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 110;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      position: relative;
+      overflow: hidden;
+      background: var(--bg-elevated);
+      backdrop-filter: var(--backdrop-blur);
+      border: 1px solid var(--border-active);
+      box-shadow: var(--shadow-float);
+      border-radius: var(--radius-md);
+      padding: 10px 14px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      animation: cardEnter 0.25s var(--ease-spring) forwards;
+    }
+    .toast-bar {
+      position: absolute;
+      bottom: 0; left: 0; height: 2px; width: 100%;
+      background: var(--accent);
+      transform-origin: left;
+      animation: drainBar 2.5s linear forwards;
+    }
+    @keyframes drainBar { to { transform: scaleX(0); } }
+
+    /* ==========================================================================
+       9. MOTION MODES (SUBTLE / REDUCED)
+       ========================================================================== */
+    html[data-motion="subtle"] .brand-orbit,
+    html[data-motion="subtle"] .vernier-spin,
+    html[data-motion="subtle"] .laser-scan-line,
+    html[data-motion="subtle"] .beacon-halo {
+      animation: none !important;
+    }
+    html[data-motion="reduced"] *,
+    html[data-motion="reduced"] *::before,
+    html[data-motion="reduced"] *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+
+    /* Mobile Drawer & Responsive */
+    .mobile-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 7, 18, 0.6);
+      backdrop-filter: blur(4px);
+      z-index: 35;
+    }
+    .mobile-backdrop.open { display: block; }
+    .mobile-menu-btn { display: none; }
+
+    @media (max-width: 1120px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .col-4, .col-5, .col-6, .col-7, .col-8 { grid-column: span 12; }
+    }
+    @media (max-width: 860px) {
+      .sidebar { transform: translateX(-100%); width: var(--sidebar-w) !important; }
+      .sidebar.mobile-open { transform: translateX(0); }
+      .main-shell, .main-shell.expanded { margin-left: 0; }
+      .mobile-menu-btn { display: inline-flex; }
+      .desktop-collapse-btn { display: none; }
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+      .topbar { padding: 0 12px; }
+      .main-content { padding: 14px 14px 40px; }
+      .hide-sm { display: none !important; }
+    }
+    @media (max-width: 560px) {
+      .grid-4 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Ambient Canvas Telemetry Mesh -->
+  <canvas id="telemetryCanvas" aria-hidden="true"></canvas>
+
+  <!-- Initialization Optical Sweep -->
+  <div id="initBeam" class="init-beam"></div>
+  <div id="initChip" class="init-chip mono">
+    <span class="dot" style="background:var(--accent);"></span>
+    <span id="initChipText">INITIALIZING PHASE 6.6 LINEAGE...</span>
+  </div>
+
+  <div id="mobileBackdrop" class="mobile-backdrop" onclick="toggleMobileMenu(false)"></div>
+
+  <div class="app-shell">
+    <!-- ==================== SIDEBAR ==================== -->
+    <aside id="sidebar" class="sidebar">
+      <div class="brand-bar">
+        <div class="brand-left">
+          <div class="brand-hex" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
+              <circle class="brand-orbit" cx="18" cy="18" r="16" stroke="var(--accent)" stroke-width="0.9" stroke-dasharray="3 4" opacity="0.65"/>
+              <polygon points="18,4 30,11 30,25 18,32 6,25 6,11" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+              <path d="M12 22l4-4 3 3 5-6" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="brand-copy">
+            <div class="brand-title">Dynamic Pricing — DP</div>
+            <div class="brand-sub mono">Phase 7 Console</div>
+          </div>
+        </div>
+        <button class="btn btn-icon desktop-collapse-btn" onclick="toggleSidebar()" title="Collapse sidebar" aria-label="Collapse sidebar">
+          <svg id="collapseIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform 0.28s var(--ease-spring);">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebarNav" aria-label="Primary Navigation">
+        <div id="navIndicator" class="nav-indicator" aria-hidden="true"></div>
+        <!-- Buttons injected by JS -->
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="beacon-card">
+          <span class="beacon-dot"></span>
+          <div class="beacon-copy" style="min-width:0;">
+            <div class="mono" style="font-size:11px; font-weight:700; color:var(--emerald);">25/25 VERIFIED</div>
+            <div class="mono" style="font-size:10px; color:var(--muted);">Phase 6.6 Audited-v2</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN SHELL ==================== -->
+    <div id="mainShell" class="main-shell">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="btn btn-icon mobile-menu-btn" onclick="toggleMobileMenu(true)" aria-label="Open menu">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="breadcrumb">
+            <span class="mono hide-sm" style="color:var(--accent); font-size:11px;">DP//P7</span>
+            <span class="hide-sm">/</span>
+            <span id="breadcrumbCurrent" class="breadcrumb-current">Executive Telemetry &amp; Lineage</span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <span class="pill pill-amber mono hide-sm" title="Local artifacts unmounted; no fabricated inference">
+            <span class="dot pulse-amber" style="background:var(--amber);"></span>DEMO · READ-ONLY
+          </span>
+          <span class="pill pill-crimson mono hide-sm" title="Global governance lock">profit_recommendation_ready = false</span>
+
+          <button class="btn" onclick="openCmdPalette()" title="Command Palette (Ctrl+K)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span class="hide-sm mono" style="font-size:10.5px; color:var(--muted);">Ctrl K</span>
+          </button>
+
+          <button class="btn hide-sm" onclick="exportVerifiedJSON()" title="Download Verified Phase 6.6 Data JSON">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span class="mono" style="font-size:10.5px;">JSON</span>
+          </button>
+
+          <button class="btn hide-sm" onclick="exportVerifiedCSV()" title="Download Verified ATE Register CSV">
+            <span class="mono" style="font-size:10.5px;">CSV</span>
+          </button>
+
+          <button class="btn btn-icon" onclick="triggerInitSweep(true)" title="Replay Initialization Telemetry Scan" aria-label="Replay Scan">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+
+          <button id="motionBtn" class="btn mono" onclick="cycleMotion()" title="Cycle Animation Mode (FULL / SUBTLE / REDUCED)" style="font-size:10.5px; padding:6px 8px;">FX: FULL</button>
+
+          <button id="themeBtn" class="btn btn-icon" onclick="toggleTheme(event)" title="Switch Theme (View Transition Ripple)" aria-label="Toggle theme"></button>
+        </div>
+      </header>
+
+      <main id="mainContent" class="main-content"></main>
+    </div>
+  </div>
+
+  <!-- ==================== COMMAND PALETTE ==================== -->
+  <div id="cmdModal" class="modal-backdrop" onclick="if(event.target===this) closeCmdPalette()">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-label="Command Palette">
+      <div class="cmd-input-wrap">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent);"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="cmdInput" class="cmd-input" type="text" placeholder="Jump to view, graph, export, or telemetry action..." oninput="renderCmdList()" />
+        <span class="mono" style="font-size:10px; color:var(--muted); border:1px solid var(--border); padding:2px 5px; border-radius:4px;">ESC</span>
+      </div>
+      <div id="cmdList" class="cmd-list"></div>
+    </div>
+  </div>
+
+  <!-- ==================== JSON PAYLOAD INSPECTOR MODAL ==================== -->
+  <div id="jsonModal" class="modal-backdrop" onclick="if(event.target===this) closeJsonModal()">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-label="JSON Payload Inspector">
+      <div class="card-header" style="border-bottom:1px solid var(--border);">
+        <div>
+          <h3 class="card-title">Audit Run JSON Payload</h3>
+          <p id="jsonModalSub" class="card-subtitle mono">Immutable client-side record</p>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn" onclick="copyText(document.getElementById('jsonModalPre').textContent, 'Copied JSON payload')">Copy</button>
+          <button class="btn btn-icon" onclick="closeJsonModal()" aria-label="Close modal">✕</button>
+        </div>
+      </div>
+      <pre id="jsonModalPre" class="mono" style="margin:0; padding:16px; font-size:11.5px; line-height:1.55; max-height:380px; overflow:auto; color:var(--accent); background:var(--bg-canvas);"></pre>
+    </div>
+  </div>
+
+  <div id="tooltip" class="tooltip"></div>
+  <div id="toastStack" class="toast-stack"></div>
+
+  <script>
+    /* ==========================================================================
+       1. VERIFIED PHASE 6.6 PROJECT DATA CONTRACT (ZERO FABRICATED INFERENCE)
+       ========================================================================== */
+    const DATA = {
+      rawRows: 524950,
+      excludedRows: 24,
+      zeroSalesMissingPrice: 5,
+      eligibleRows: 524926,
+      splits: [
+        { id: 'train', label: 'Training Partition', short: 'Training', rows: 364863, pct: 69.51, pStart: 0, pEnd: 108, weeks: 109, color: 'var(--accent)', note: '5-fold GroupKFold grouped by time_period_index' },
+        { id: 'val', label: 'Validation Partition', short: 'Validation', rows: 80507, pct: 15.34, pStart: 109, pEnd: 131, weeks: 23, color: 'var(--cobalt)', note: 'Out-of-sample temporal evaluation window' },
+        { id: 'holdout', label: 'Exploratory Holdout', short: 'Holdout', rows: 79556, pct: 15.16, pStart: 132, pEnd: 155, weeks: 24, color: 'var(--amber)', note: 'Exploratory only; not a second untouched confirmatory test' }
+      ],
+      gates: [
+        { id: 'opt', title: 'Optimizer Software', status: 'PASS', pill: 'pill-emerald', color: 'var(--emerald)', pct: 100, summary: 'Source checks & isolated behavior probes passed. 98/98 unit tests in Phase 6.5 audit; 102/102 local Phase 6.6 recovery suite.' },
+        { id: 'causal', title: 'Causal Validity', status: 'NOT_ESTABLISHED', pill: 'pill-amber', color: 'var(--amber)', pct: 44, summary: 'Observational DML assumptions, unmeasured confounding, positive-sales selection, and local overlap remain unverified.' },
+        { id: 'biz', title: 'Business Readiness', status: 'NOT_READY', pill: 'pill-crimson', color: 'var(--crimson)', pct: 18, summary: 'Verified external unit cost, inventory constraints, approved pricing bounds, and business authorization are absent.' }
+      ],
+      runtimeTelemetry: [
+        { k: 'Colab Runtime', v: 'Python 3.13.18 · EconML 0.17.1' },
+        { k: 'Recovery Execution', v: '12 / 12 cells executed' },
+        { k: 'Artifact Read-Back', v: '25 PASS / 0 FAIL (23 + 2 manifests)' },
+        { k: 'LinearDML Final Rank', v: '7 / 7' },
+        { k: 'Condition Number (κ)', v: '7.290565' },
+        { k: 'Nuisance LightGBM', v: '200 est · lr 0.05 · 31 leaves' }
+      ],
+      ate: [
+        { id: 'val-1', partition: 'Validation', contrast: '+1%', p: 0.01, effect: -0.01559860, eLow: -0.01720940, eHigh: -0.01398780, elasticity: -1.567646, ciLow: -1.729530, ciHigh: -1.405763, finite: -1.545629, n: 80507 },
+        { id: 'val-5', partition: 'Validation', contrast: '+5%', p: 0.05, effect: -0.07648572, eLow: -0.08438406, eHigh: -0.06858739, elasticity: -1.567646, ciLow: -1.729530, ciHigh: -1.405763, finite: -7.315333, n: 80507 },
+        { id: 'hold-1', partition: 'Holdout', contrast: '+1%', p: 0.01, effect: -0.01549614, eLow: -0.01718135, eHigh: -0.01381092, elasticity: -1.557349, ciLow: -1.726712, ciHigh: -1.387986, finite: -1.535430, n: 79556 },
+        { id: 'hold-5', partition: 'Holdout', contrast: '+5%', p: 0.05, effect: -0.07598330, eLow: -0.08424655, eHigh: -0.06772005, elasticity: -1.557349, ciLow: -1.726712, ciHigh: -1.387986, finite: -7.266263, n: 79556 }
+      ],
+      robustness: [
+        { label: 'Main original controls', pop: 'Full Validation (n = 80,507)', val: -1.567646, delta: '0.000000 (ref)', restricted: false },
+        { label: 'Alternative nuisance complexity', pop: 'Full Validation (n = 80,507)', val: -1.570060, delta: '-0.002414 vs main', restricted: false },
+        { label: 'Training-support-restricted', pop: 'Restricted Validation (n = 72,801)', val: -1.690106, delta: '-0.122460 (diff pop)', restricted: true }
+      ],
+      supportGauges: [
+        { label: 'Global Counterfactual Range', sub: '+1% & +5% shocks · 524,925 / 524,926', pct: 99.9998, color: 'var(--accent)' },
+        { label: 'Training → Holdout Support', sub: 'Common-support screen (exploratory)', pct: 91.3847, color: 'var(--cobalt)' },
+        { label: 'Training → Validation Support', sub: 'Common-support screen (temporal val)', pct: 90.4282, color: 'var(--emerald)' }
+      ],
+      featureContract: [
+        { name: 'UPC', group: 'IDs', type: 'int64 / str', policy: 'Primary product key; null rejected' },
+        { name: 'STORE_NUM', group: 'IDs', type: 'int64', policy: 'Primary store key; null rejected' },
+        { name: 'WEEK_END_DATE', group: 'Calendar/Lag', type: 'datetime64', policy: 'Panel chronology anchor; gap-checked' },
+        { name: 'PRICE', group: 'Price', type: 'float64', policy: 'Shelf price > 0; zero-sales missing price excluded' },
+        { name: 'BASE_PRICE', group: 'Price', type: 'float64', policy: 'Regular base price; >= PRICE under TPR' },
+        { name: 'FEATURE', group: 'Controls', type: 'int8 (0/1)', policy: 'In-ad feature indicator' },
+        { name: 'DISPLAY', group: 'Controls', type: 'int8 (0/1)', policy: 'In-store display indicator' },
+        { name: 'TPR_ONLY', group: 'Controls', type: 'int8 (0/1)', policy: 'Temporary price reduction flag' },
+        { name: 'week_number / month / year', group: 'Calendar/Lag', type: 'int16', policy: 'Deterministic seasonal calendar indices' },
+        { name: 'gap-aware lag sales', group: 'Calendar/Lag', type: 'float64', policy: 'Strict prior-week join; gaps REJECTED (never imputed)' },
+        { name: 'CATEGORY / SEG_VALUE_NAME', group: 'DML Modifiers', type: 'category', policy: 'Paired strictly to matching DML OneHot encoder' }
+      ],
+      artifacts: [
+        { id: 'lgbm', name: 'lightgbm_demand.joblib', role: 'demand_forecasting', pair: 'Standalone (none)', status: 'missing / demo', group: 'Demand', path: 'models/demand/lightgbm_demand.joblib' },
+        { id: 'dml_orig', name: 'linear_dml.joblib', role: 'original_dml', pair: 'dml_effect_modifier_encoder.joblib', status: 'missing / demo', group: 'Original DML', path: 'models/causal/linear_dml.joblib' },
+        { id: 'enc_orig', name: 'dml_effect_modifier_encoder.joblib', role: 'original_modifier_encoder', pair: 'linear_dml.joblib', status: 'missing / demo', group: 'Original DML', path: 'models/causal/dml_effect_modifier_encoder.joblib' },
+        { id: 'dml_exp', name: 'experimental_linear_dml.joblib', role: 'experimental_dml', pair: 'experimental_modifier_encoder.joblib', status: 'missing / demo', group: 'Experimental DML', path: 'models/causal_exp/experimental_linear_dml.joblib' },
+        { id: 'enc_exp', name: 'experimental_modifier_encoder.joblib', role: 'experimental_modifier_encoder', pair: 'experimental_linear_dml.joblib', status: 'missing / demo', group: 'Experimental DML', path: 'models/causal_exp/experimental_modifier_encoder.joblib' }
+      ],
+      recoveryStages: [
+        { label: '21 / 25', title: 'Phase 6.5 Interim Fail', color: 'var(--crimson)', detail: 'Missing CSV manifest plus 3 semantic contract failures halted release promotion.' },
+        { label: '24 / 25', title: 'Historical Read-Back Incomplete', color: 'var(--amber)', detail: '23 payloads + JSON manifest verified; audited_output_manifest.csv missing.' },
+        { label: '25 / 25', title: 'Phase 6.6 Final Closure', color: 'var(--emerald)', detail: 'All 23 payload files + 2 in-folder manifests verified on hosted Colab (Python 3.13.18 / EconML 0.17.1).' }
+      ],
+      hashes: [
+        { label: 'Phase 6.6 External Verification CSV', tag: 'ACTIVE', hash: 'c910c087eacc2fe6d80940505f8535a0260f6e9c64616cf3a97e662905f19000' },
+        { label: 'Phase 6.6 External Verification JSON (verbatim audit)', tag: 'ACTIVE', hash: 'ba3e1d2c2088fe05650e298c91b9e0b4b8d5b40db012c5aaf6573' },
+        { label: 'Phase 6.5 Superseded CSV', tag: 'SUPERSEDED', hash: '00b4ef3748d8b8e8d2f02b4000128fcf3523164698d13a8e1f6914017eea12a' },
+        { label: 'Phase 6.5 Superseded JSON', tag: 'SUPERSEDED', hash: 'ac6917d6f8358364b69041ef60054481930ad1f7191073060e2760255a627c44' },
+        { label: 'Local Remote-Readback Tracker CSV', tag: 'TRACKER', hash: '45f2b471189f1c7ae0f03fd2549dba3e1e34ce4ab25c4629e204d2bf3826895b' },
+        { label: 'Local Remote-Readback Tracker JSON', tag: 'TRACKER', hash: 'a0b872fb1ab0ce4079fa6c644bda1be4cfd027259a42b9d761d3062bc7d2632c' },
+        { label: 'DP_01_Model_Training.ipynb', tag: 'NOTEBOOK', hash: '7ddc2e4623195daa3f8e23d04394384ea2f93d41ca496b916ac9ceab03b260a9' },
+        { label: 'DP_02_Profit_Optimization.ipynb', tag: 'NOTEBOOK', hash: 'ccebcdb97b0f0e0fc66279efc3cd72c04a700f9fab37b1da427e503ac0663253' },
+        { label: 'DP_03_Demand_Backtesting.ipynb', tag: 'NOTEBOOK', hash: 'ef837fd6b4086ea8c51ada9edead4b664fe89f3434aba83d4db7331e139330d1' },
+        { label: 'DP_04_Demand_Calibration.ipynb', tag: 'NOTEBOOK', hash: '10c73ae76f44ccf9477dfffbec30559d6ebca9ccc3bc41326b35e66b7bd3088a' },
+        { label: 'DP05_successful_execution_snapshot_20261221.ipynb', tag: 'NOTEBOOK', hash: '16e21d2f8f6a52db06cf071fbba744946ee3124ddd50cb6bfadd3d553825ab40' }
+      ]
+    };
+
+    const NAV = [
+      { id: 'overview', label: 'Overview', title: 'Executive Telemetry & Lineage', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>' },
+      { id: 'forecast', label: 'Demand Forecast', title: 'Predictive Contract & Bias Curve', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>' },
+      { id: 'elasticity', label: 'Elasticity Research', title: 'ATE Forest, Finite Response & Robustness', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="10" cy="6" r="2"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="18" r="2"/></svg>' },
+      { id: 'support', label: 'Support Diagnostics', title: 'Screening Gauges & Rule Simulator', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>' },
+      { id: 'scenario', label: 'Scenario Lab', title: 'Constraint Feasibility & Audit Trail', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3h6"/><path d="M10 3v6.5L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.5V3"/></svg>' },
+      { id: 'registry', label: 'Model Registry', title: 'Artifact Topology & SHA-256 Vault', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>' }
+    ];
+
+    /* ==========================================================================
+       2. APP STATE
+       ========================================================================== */
+    const state = {
+      view: 'overview',
+      sidebarCollapsed: false,
+      theme: localStorage.getItem('dp_theme') || 'dark',
+      motion: localStorage.getItem('dp_motion') || (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full'),
+      expandedGate: null,
+      hoverAteId: null,
+      // Elasticity
+      elPartition: 'All',
+      elContrast: 'All',
+      elShock: 5.0,
+      elSweeping: false,
+      elSweepDir: 1,
+      ateSortKey: 'partition',
+      ateSortDir: 1,
+      // Forecast
+      sigma2: 0.18,
+      contractGroup: 'All',
+      contractSearch: '',
+      // Support Simulator
+      simObs: 24,
+      simUniq: 5,
+      simLocal: 4,
+      simPct: 54,
+      // Scenario Lab
+      scPreset: 'valid',
+      scCost: 1.95,
+      scMin: 2.49,
+      scMax: 4.29,
+      scMargin: 28,
+      scInv: 500,
+      scGrid: '2.39, 2.59, 2.79, 2.99, 3.29, 3.59, 3.99, 4.49',
+      scShake: false,
+      auditRuns: [
+        {
+          run_id: 'run_6600f1a2-7c9e-4b31-9a10-phase66init',
+          timestamp: 'Phase 6.6 Closure',
+          status: 'VERIFIED_DEMO',
+          warnings: ['profit_recommendation_ready = false', 'Local artifacts unmounted (DEMO)'],
+          payload: { mode: 'DEMO_READ_ONLY', profit_recommendation_ready: false, phase: '6.6', verified_files: '25/25', eligible_rows: 524926 }
+        }
+      ],
+      // Registry
+      recoveryIdx: 2,
+      selectedArtifact: 'dml_orig',
+      artifactFilter: 'All',
+      artifactSearch: '',
+      // Command palette
+      cmdIdx: 0
+    };
+
+    let sweepRaf = null;
+    let meshAnimId = null;
+
+    /* ==========================================================================
+       3. THEME (VIEW TRANSITIONS API RIPPLE) & MOTION ENGINE
+       ========================================================================== */
+    function applyThemeAttr(t) {
+      state.theme = t;
+      document.documentElement.setAttribute('data-theme', t);
+      try { localStorage.setItem('dp_theme', t); } catch (e) {}
+      const btn = document.getElementById('themeBtn');
+      if (btn) {
+        btn.innerHTML = t === 'dark'
+          ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+          : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+      }
+    }
+
+    function toggleTheme(e) {
+      const next = state.theme === 'dark' ? 'light' : 'dark';
+      const x = e && e.clientX ? e.clientX : window.innerWidth - 40;
+      const y = e && e.clientY ? e.clientY : 32;
+      const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+
+      if (document.startViewTransition && state.motion !== 'reduced') {
+        const transition = document.startViewTransition(() => applyThemeAttr(next));
+        transition.ready.then(() => {
+          document.documentElement.animate(
+            { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`] },
+            { duration: 480, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' }
+          );
+        });
+      } else {
+        applyThemeAttr(next);
+      }
+      showToast(`Theme switched to ${next === 'dark' ? 'Deep Telemetry Dark' : 'Architectural Titanium Light'}`);
+    }
+
+    function applyMotionAttr(m) {
+      state.motion = m;
+      document.documentElement.setAttribute('data-motion', m);
+      try { localStorage.setItem('dp_motion', m); } catch (e) {}
+      const btn = document.getElementById('motionBtn');
+      if (btn) btn.textContent = `FX: ${m.toUpperCase()}`;
+      if (m === 'full') startTelemetryMesh();
+      else stopTelemetryMesh(true);
+    }
+
+    function cycleMotion() {
+      const order = ['full', 'subtle', 'reduced'];
+      const next = order[(order.indexOf(state.motion) + 1) % order.length];
+      applyMotionAttr(next);
+      showToast(`Motion mode set to ${next.toUpperCase()}`);
+    }
+
+    function triggerInitSweep(manual) {
+      if (state.motion === 'reduced' && !manual) return;
+      const beam = document.getElementById('initBeam');
+      const chip = document.getElementById('initChip');
+      const txt = document.getElementById('initChipText');
+      beam.classList.remove('active');
+      void beam.offsetWidth;
+      beam.classList.add('active');
+      txt.textContent = 'INITIALIZING PHASE 6.6 LINEAGE...';
+      txt.style.color = 'var(--ink)';
+      chip.classList.add('visible');
+      setTimeout(() => {
+        txt.textContent = '25 / 25 ARTIFACTS VERIFIED';
+        txt.style.color = 'var(--emerald)';
+      }, 620);
+      setTimeout(() => {
+        chip.classList.remove('visible');
+      }, 1550);
+    }
+
+    /* ==========================================================================
+       4. AMBIENT CANVAS TELEMETRY MESH (~42 NODES + CURSOR PROXIMITY)
+       ========================================================================== */
+    const meshCanvas = document.getElementById('telemetryCanvas');
+    const meshCtx = meshCanvas.getContext('2d');
+    let meshNodes = [];
+    const mouse = { x: -999, y: -999 };
+
+    function resizeMesh() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      meshCanvas.width = window.innerWidth * dpr;
+      meshCanvas.height = window.innerHeight * dpr;
+      meshCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!meshNodes.length) {
+        meshNodes = Array.from({ length: 42 }, () => ({
+          x: Math.random() * window.innerWidth,
+          y: Math.random() * window.innerHeight,
+          vx: (Math.random() - 0.5) * 0.24,
+          vy: (Math.random() - 0.5) * 0.24,
+          r: 1.2 + Math.random() * 1.1
+        }));
+      }
+    }
+
+    function drawMeshFrame(staticOnly) {
+      const w = window.innerWidth, h = window.innerHeight;
+      meshCtx.clearRect(0, 0, w, h);
+      const isDark = state.theme === 'dark';
+      const dotCol = isDark ? 'rgba(56, 189, 248, 0.08)' : 'rgba(2, 132, 199, 0.09)';
+      const nodeCol = isDark ? 'rgba(56, 189, 248, 0.45)' : 'rgba(3, 105, 161, 0.35)';
+      const lineRGB = isDark ? '56, 189, 248' : '3, 105, 161';
+
+      // Orthographic dot grid
+      meshCtx.fillStyle = dotCol;
+      for (let x = 32; x < w; x += 64) {
+        for (let y = 32; y < h; y += 64) {
+          meshCtx.fillRect(x, y, 1.5, 1.5);
+        }
+      }
+
+      // Move & draw nodes
+      for (let i = 0; i < meshNodes.length; i++) {
+        const n = meshNodes[i];
+        if (!staticOnly) {
+          n.x += n.vx; n.y += n.vy;
+          if (n.x < 0 || n.x > w) n.vx *= -1;
+          if (n.y < 0 || n.y > h) n.vy *= -1;
+        }
+        const dxM = mouse.x - n.x, dyM = mouse.y - n.y;
+        const distM = Math.hypot(dxM, dyM);
+        const near = distM < 180;
+        if (near && !staticOnly) {
+          n.x += dxM * 0.0025;
+          n.y += dyM * 0.0025;
+        }
+
+        meshCtx.beginPath();
+        meshCtx.arc(n.x, n.y, near ? n.r * 1.45 : n.r, 0, Math.PI * 2);
+        meshCtx.fillStyle = nodeCol;
+        meshCtx.fill();
+
+        for (let j = i + 1; j < meshNodes.length; j++) {
+          const m = meshNodes[j];
+          const d = Math.hypot(n.x - m.x, n.y - m.y);
+          if (d < 145) {
+            const alpha = (1 - d / 145) * (near ? 0.22 : 0.09);
+            meshCtx.strokeStyle = `rgba(${lineRGB}, ${alpha.toFixed(3)})`;
+            meshCtx.lineWidth = 0.8;
+            meshCtx.beginPath();
+            meshCtx.moveTo(n.x, n.y);
+            meshCtx.lineTo(m.x, m.y);
+            meshCtx.stroke();
+          }
+        }
+      }
+    }
+
+    function meshLoop() {
+      if (state.motion !== 'full' || document.hidden) return;
+      drawMeshFrame(false);
+      meshAnimId = requestAnimationFrame(meshLoop);
+    }
+
+    function startTelemetryMesh() {
+      cancelAnimationFrame(meshAnimId);
+      resizeMesh();
+      meshLoop();
+    }
+
+    function stopTelemetryMesh(drawOnce) {
+      cancelAnimationFrame(meshAnimId);
+      if (drawOnce) { resizeMesh(); drawMeshFrame(true); }
+    }
+
+    window.addEventListener('resize', () => { resizeMesh(); if (state.motion !== 'full') drawMeshFrame(true); positionNavIndicator(); syncAllSegPills(); });
+    window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && state.motion === 'full') meshLoop(); });
+
+    /* ==========================================================================
+       5. INTERACTIVE CARD SHEEN, 3D MICRO-TILT & SHARED-ELEMENT INDICATORS
+       ========================================================================== */
+    function bindCardFX() {
+      document.querySelectorAll('.card').forEach(card => {
+        card.addEventListener('mousemove', e => {
+          const r = card.getBoundingClientRect();
+          const px = e.clientX - r.left, py = e.clientY - r.top;
+          card.style.setProperty('--mx', px + 'px');
+          card.style.setProperty('--my', py + 'px');
+          if (state.motion === 'full' && card.dataset.tilt === '1') {
+            const rx = ((py / r.height) - 0.5) * -2.6;
+            const ry = ((px / r.width) - 0.5) * 2.6;
+            card.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+          }
+        });
+        card.addEventListener('mouseleave', () => {
+          if (card.dataset.tilt === '1') card.style.transform = '';
+        });
+      });
+    }
+
+    function cardReticles() {
+      return '<span class="reticle reticle-tl"></span><span class="reticle reticle-tr"></span><span class="reticle reticle-bl"></span><span class="reticle reticle-br"></span>';
+    }
+
+    function positionNavIndicator() {
+      const ind = document.getElementById('navIndicator');
+      const active = document.querySelector(`.nav-btn[data-nav="${state.view}"]`);
+      if (!ind || !active) return;
+      ind.style.transform = `translateY(${active.offsetTop - 0}px)`;
+      ind.style.height = `${active.offsetHeight}px`;
+      ind.style.top = '0px';
+      ind.style.opacity = '1';
+    }
+
+    function syncAllSegPills() {
+      document.querySelectorAll('.seg-bar').forEach(bar => {
+        const pill = bar.querySelector('.seg-pill');
+        const active = bar.querySelector('.seg-btn.active');
+        if (!pill || !active) return;
+        pill.style.width = `${active.offsetWidth}px`;
+        pill.style.transform = `translateX(${active.offsetLeft}px)`;
+      });
+    }
+
+    function animateCounters() {
+      document.querySelectorAll('[data-count]').forEach(el => {
+        const target = parseFloat(el.getAttribute('data-count'));
+        if (state.motion === 'reduced') { el.textContent = Math.round(target).toLocaleString(); return; }
+        const start = performance.now();
+        const dur = 640;
+        const tick = now => {
+          const t = Math.min(1, (now - start) / dur);
+          const eased = 1 - Math.pow(1 - t, 3);
+          el.textContent = Math.round(target * eased).toLocaleString();
+          if (t < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+    }
+
+    /* ==========================================================================
+       6. UTILITIES: TOOLTIP, COPY, TOAST, EXPORT JSON/CSV, COMMAND PALETTE
+       ========================================================================== */
+    function showTooltip(e, html) {
+      const tt = document.getElementById('tooltip');
+      tt.innerHTML = html;
+      tt.classList.add('visible');
+      moveTooltip(e);
+    }
+    function moveTooltip(e) {
+      const tt = document.getElementById('tooltip');
+      const pad = 14;
+      let x = e.clientX + pad, y = e.clientY + pad;
+      if (x + tt.offsetWidth > window.innerWidth - 10) x = e.clientX - tt.offsetWidth - pad;
+      if (y + tt.offsetHeight > window.innerHeight - 10) y = e.clientY - tt.offsetHeight - pad;
+      tt.style.left = x + 'px';
+      tt.style.top = y + 'px';
+    }
+    function hideTooltip() { document.getElementById('tooltip').classList.remove('visible'); }
+
+    function copyText(text, msg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      showToast(msg || 'Copied to clipboard');
+    }
+
+    function showToast(msg) {
+      const stack = document.getElementById('toastStack');
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.innerHTML = `<span class="dot" style="background:var(--accent);"></span><span>${msg}</span><span class="toast-bar"></span>`;
+      stack.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.2s'; setTimeout(() => el.remove(), 220); }, 2550);
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportVerifiedJSON() {
+      const payload = {
+        mode: 'DEMO_READ_ONLY',
+        profit_recommendation_ready: false,
+        phase: '6.6_AUDITED_V2',
+        population: { raw: DATA.rawRows, excluded: DATA.excludedRows, eligible: DATA.eligibleRows, splits: DATA.splits },
+        ate_results: DATA.ate,
+        robustness: DATA.robustness,
+        support_screens: DATA.supportGauges,
+        provenance: DATA.hashes
+      };
+      downloadFile('dynamic_pricing_dp_phase66_verified.json', JSON.stringify(payload, null, 2), 'application/json');
+      showToast('Exported verified Phase 6.6 JSON');
+    }
+
+    function exportVerifiedCSV() {
+      const header = 'partition,contrast,ate_effect,effect_ci_low,effect_ci_high,ate_elasticity,elast_ci_low,elast_ci_high,finite_response_pct,n\n';
+      const rows = DATA.ate.map(r => `${r.partition},${r.contrast},${r.effect},${r.eLow},${r.eHigh},${r.elasticity},${r.ciLow},${r.ciHigh},${r.finite},${r.n}`).join('\n');
+      downloadFile('dynamic_pricing_dp_ate_register.csv', header + rows, 'text/csv');
+      showToast('Exported verified ATE Register CSV');
+    }
+
+    function openJsonModal(idx) {
+      const run = state.auditRuns[idx];
+      if (!run) return;
+      document.getElementById('jsonModalSub').textContent = run.run_id;
+      document.getElementById('jsonModalPre').textContent = JSON.stringify(run, null, 2);
+      document.getElementById('jsonModal').classList.add('open');
+    }
+    function closeJsonModal() { document.getElementById('jsonModal').classList.remove('open'); }
+
+    function genUUID() {
+      return 'run_' + 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+      });
+    }
+
+    /* Command Palette */
+    const CMD_ACTIONS = [
+      ...NAV.map(n => ({ group: 'View', label: `${n.label} — ${n.title}`, fn: () => navigate(n.id) })),
+      { group: 'Theme', label: 'Toggle Dark / Light Theme (View Transition Ripple)', fn: () => toggleTheme() },
+      { group: 'Motion', label: 'Cycle FX Mode (FULL / SUBTLE / REDUCED)', fn: () => cycleMotion() },
+      { group: 'Telemetry', label: 'Replay Initialization Optical Scan', fn: () => triggerInitSweep(true) },
+      { group: 'Export', label: 'Download Verified Phase 6.6 JSON', fn: () => exportVerifiedJSON() },
+      { group: 'Export', label: 'Download Verified ATE Register CSV', fn: () => exportVerifiedCSV() },
+      { group: 'Provenance', label: 'Copy External CSV SHA-256 Digest', fn: () => copyText(DATA.hashes[0].hash, 'Copied External CSV SHA-256') }
+    ];
+
+    function openCmdPalette() {
+      document.getElementById('cmdModal').classList.add('open');
+      const inp = document.getElementById('cmdInput');
+      inp.value = '';
+      state.cmdIdx = 0;
+      renderCmdList();
+      setTimeout(() => inp.focus(), 20);
+    }
+    function closeCmdPalette() { document.getElementById('cmdModal').classList.remove('open'); }
+    function renderCmdList() {
+      const q = document.getElementById('cmdInput').value.toLowerCase();
+      window._cmdMatches = CMD_ACTIONS.filter(c => c.label.toLowerCase().includes(q) || c.group.toLowerCase().includes(q));
+      if (state.cmdIdx >= window._cmdMatches.length) state.cmdIdx = 0;
+      document.getElementById('cmdList').innerHTML = window._cmdMatches.length
+        ? window._cmdMatches.map((m, i) => `
+            <button class="cmd-item ${i === state.cmdIdx ? 'selected' : ''}" onclick="execCmd(${i})">
+              <span>${m.label}</span>
+              <span class="mono" style="font-size:10px; color:var(--muted);">${m.group}</span>
+            </button>
+          `).join('')
+        : `<div style="padding:18px; text-align:center; color:var(--muted); font-size:12px;">No matching commands.</div>`;
+    }
+    function execCmd(i) {
+      closeCmdPalette();
+      if (window._cmdMatches && window._cmdMatches[i]) window._cmdMatches[i].fn();
+    }
+
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdPalette(); }
+      else if (e.key === 'Escape') { closeCmdPalette(); closeJsonModal(); }
+      else if (document.getElementById('cmdModal').classList.contains('open')) {
+        if (e.key === 'ArrowDown') { e.preventDefault(); state.cmdIdx = Math.min((window._cmdMatches?.length || 1) - 1, state.cmdIdx + 1); renderCmdList(); }
+        if (e.key === 'ArrowUp') { e.preventDefault(); state.cmdIdx = Math.max(0, state.cmdIdx - 1); renderCmdList(); }
+        if (e.key === 'Enter') { e.preventDefault(); execCmd(state.cmdIdx); }
+      }
+    });
+
+    /* ==========================================================================
+       7. NAVIGATION & RENDER ENGINE
+       ========================================================================== */
+    function renderSidebarButtons() {
+      const nav = document.getElementById('sidebarNav');
+      const existingInd = document.getElementById('navIndicator');
+      nav.innerHTML = '';
+      if (existingInd) nav.appendChild(existingInd);
+      const label = document.createElement('div');
+      label.className = 'nav-group-label';
+      label.textContent = 'Telemetry Modules';
+      nav.appendChild(label);
+      NAV.forEach(item => {
+        const b = document.createElement('button');
+        b.className = `nav-btn ${state.view === item.id ? 'active' : ''}`;
+        b.setAttribute('data-nav', item.id);
+        b.setAttribute('title', item.title);
+        b.onclick = () => navigate(item.id);
+        b.innerHTML = `${item.icon}<span class="nav-text">${item.label}</span>`;
+        nav.appendChild(b);
+      });
+      requestAnimationFrame(positionNavIndicator);
+    }
+
+    function toggleSidebar() {
+      state.sidebarCollapsed = !state.sidebarCollapsed;
+      document.getElementById('sidebar').classList.toggle('collapsed', state.sidebarCollapsed);
+      document.getElementById('mainShell').classList.toggle('expanded', state.sidebarCollapsed);
+      document.getElementById('collapseIcon').style.transform = state.sidebarCollapsed ? 'rotate(180deg)' : 'rotate(0deg)';
+      setTimeout(() => { positionNavIndicator(); syncAllSegPills(); }, 340);
+    }
+    function toggleMobileMenu(open) {
+      document.getElementById('sidebar').classList.toggle('mobile-open', open);
+      document.getElementById('mobileBackdrop').classList.toggle('open', open);
+    }
+
+    function stopSweep() {
+      state.elSweeping = false;
+      cancelAnimationFrame(sweepRaf);
+    }
+
+    function navigate(id, preserveScroll) {
+      if (id !== 'elasticity') stopSweep();
+      state.view = id;
+      const meta = NAV.find(n => n.id === id);
+      const bc = document.getElementById('breadcrumbCurrent');
+      bc.textContent = meta ? meta.title : '';
+      bc.style.animation = 'none'; void bc.offsetWidth; bc.style.animation = '';
+
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-nav') === id));
+      positionNavIndicator();
+      toggleMobileMenu(false);
+      hideTooltip();
+
+      const main = document.getElementById('mainContent');
+      main.innerHTML = `<div class="stack">${renderView(id)}</div>`;
+
+      // Stagger cards
+      main.querySelectorAll('.stagger-in').forEach((el, idx) => {
+        el.style.animationDelay = `${Math.min(idx * 45, 360)}ms`;
+      });
+
+      bindCardFX();
+      animateCounters();
+      requestAnimationFrame(syncAllSegPills);
+      if (!preserveScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderView(id) {
+      if (id === 'overview') return viewOverview();
+      if (id === 'forecast') return viewForecast();
+      if (id === 'elasticity') return viewElasticity();
+      if (id === 'support') return viewSupport();
+      if (id === 'scenario') return viewScenario();
+      if (id === 'registry') return viewRegistry();
+      return '';
+    }
+
+    /* ==========================================================================
+       8. VIEW 1: EXECUTIVE TELEMETRY & LINEAGE (OVERVIEW)
+       ========================================================================== */
+    function viewOverview() {
+      return `
+        <div class="gov-banner stagger-in">
+          <div style="font-size:12.5px;">
+            <strong style="color:var(--ink);">Phase 6.6 Recovery Closed · 25 / 25 Artifacts Verified.</strong>
+            <span style="color:var(--ink-2);"> Operating in <span class="mono" style="color:var(--amber);">DEMO · READ-ONLY</span> mode with <span class="mono" style="color:var(--crimson);">profit_recommendation_ready = false</span>.</span>
+          </div>
+          <button class="btn" onclick="navigate('registry')">Inspect SHA-256 Vault →</button>
+        </div>
+
+        <!-- 4 Kinetic Telemetry KPI Cards -->
+        <div class="grid-4">
+          <div class="card stagger-in" data-tilt="1">${cardReticles()}
+            <div class="card-body">
+              <div class="mono" style="font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em;">DML Population</div>
+              <div class="mono" style="font-size:26px; font-weight:700; margin-top:6px; letter-spacing:-0.02em;" data-count="524926">524,926</div>
+              <div class="mono" style="font-size:11px; color:var(--ink-2); margin-top:4px;">of 524,950 raw · 24 excluded (5 zero-sales)</div>
+              <div style="height:4px; border-radius:99px; background:var(--border); margin-top:10px; overflow:hidden;">
+                <div class="grow-x" style="height:100%; width:99.995%; background:linear-gradient(90deg,var(--accent-2),var(--accent));"></div>
+              </div>
+            </div>
+          </div>
+          ${DATA.splits.map(s => `
+            <div class="card stagger-in" data-tilt="1">${cardReticles()}
+              <div class="card-body">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="mono" style="font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em;">${s.short}</span>
+                  <span class="mono" style="font-size:11px; font-weight:600; color:${s.color};">${s.pct}%</span>
+                </div>
+                <div class="mono" style="font-size:26px; font-weight:700; margin-top:6px; letter-spacing:-0.02em;" data-count="${s.rows}">${s.rows.toLocaleString()}</div>
+                <div class="mono" style="font-size:11px; color:var(--ink-2); margin-top:4px;">Periods ${s.pStart}–${s.pEnd} (${s.weeks} wks)</div>
+                <div style="height:4px; border-radius:99px; background:var(--border); margin-top:10px; overflow:hidden;">
+                  <div class="grow-x" style="height:100%; width:${s.pct}%; background:${s.color};"></div>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <!-- Graph 1: Chronological Partition & 5-Fold GroupKFold Architecture -->
+        <div class="card stagger-in">${cardReticles()}
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Chronological Partition &amp; 5-Fold GroupKFold Architecture (t = 0…155)</h2>
+              <p class="card-subtitle">Non-overlapping temporal splits grouped by <span class="mono">time_period_index</span> with traveling telemetry pulses.</p>
+            </div>
+            <span class="pill pill-accent mono">156 WEEKS TOTAL</span>
+          </div>
+          <div class="card-body">
+            ${svgPartitionTimeline()}
+          </div>
+        </div>
+
+        <!-- 3 Governance Gate Orbital Modules -->
+        <div class="grid-3">
+          ${DATA.gates.map(g => `
+            <div class="card stagger-in" data-tilt="1" style="cursor:pointer;" onclick="state.expandedGate = state.expandedGate==='${g.id}' ? null : '${g.id}'; navigate('overview', true);">${cardReticles()}
+              <div class="card-body" style="display:flex; align-items:center; gap:14px;">
+                ${svgOrbitalRing(g.pct, g.color, 64)}
+                <div style="min-width:0; flex:1;">
+                  <div style="font-size:12px; color:var(--muted); font-weight:500;">${g.title}</div>
+                  <div style="margin-top:5px;"><span class="pill ${g.pill} mono">${g.status}</span></div>
+                  <div style="font-size:10.5px; color:var(--accent); margin-top:6px;">${state.expandedGate === g.id ? 'Hide evidence ▲' : 'Expand evidence ▼'}</div>
+                </div>
+              </div>
+              ${state.expandedGate === g.id ? `
+                <div style="padding:10px 16px 14px; border-top:1px solid var(--border); font-size:11.5px; color:var(--ink-2); line-height:1.5; background:var(--bg-canvas);">
+                  ${g.summary}
+                </div>
+              ` : ''}
+            </div>
+          `).join('')}
+        </div>
+
+        <!-- Graph 2: Compact Forest Plot + Synchronized 4-Row Verified Register -->
+        <div class="grid-12">
+          <div class="card col-5 stagger-in">${cardReticles()}
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Aggregate ATE Elasticity (95% CI)</h2>
+                <p class="card-subtitle">Synchronized with register table</p>
+              </div>
+              <button class="btn" onclick="navigate('elasticity')">Open Lab →</button>
+            </div>
+            <div class="card-body">${svgForest(DATA.ate, true)}</div>
+          </div>
+
+          <div class="card col-7 stagger-in">${cardReticles()}
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Verified Phase 6.6 Aggregate ATE Register</h2>
+                <p class="card-subtitle">Sourced external record · Hover any row to illuminate forest plot whisker</p>
+              </div>
+              <span class="pill pill-emerald mono">4 / 4 VERIFIED</span>
+            </div>
+            <div class="table-wrap">
+              <table class="t-table">
+                <thead><tr><th>Partition</th><th>Contrast</th><th>Elasticity</th><th>95% CI</th><th>Finite ΔQ%</th><th>n</th></tr></thead>
+                <tbody class="mono">
+                  ${DATA.ate.map(r => `
+                    <tr class="${state.hoverAteId === r.id ? 'hl' : ''}" onmouseenter="highlightAte('${r.id}')" onmouseleave="highlightAte(null)">
+                      <td style="font-family:var(--font-sans); font-weight:600;">${r.partition}</td>
+                      <td>${r.contrast}</td>
+                      <td style="color:var(--accent); font-weight:600;">${r.elasticity.toFixed(6)}</td>
+                      <td style="color:var(--ink-2);">[${r.ciLow.toFixed(4)}, ${r.ciHigh.toFixed(4)}]</td>
+                      <td>${r.finite.toFixed(3)}%</td>
+                      <td style="color:var(--muted);">${r.n.toLocaleString()}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Runtime & Linear Algebra Telemetry Strip -->
+        <div class="card stagger-in">
+          <div class="card-body" style="padding:12px 18px; display:flex; flex-wrap:wrap; gap:18px; justify-content:space-between;">
+            ${DATA.runtimeTelemetry.map(t => `
+              <div>
+                <div style="font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em;">${t.k}</div>
+                <div class="mono" style="font-size:12px; font-weight:600; color:var(--ink); margin-top:2px;">${t.v}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function highlightAte(id) {
+      state.hoverAteId = id;
+      document.querySelectorAll('[data-ate-id]').forEach(el => {
+        const match = !id || el.getAttribute('data-ate-id') === id;
+        el.style.opacity = match ? '1' : '0.32';
+      });
+    }
+
+    function svgOrbitalRing(pct, color, size) {
+      const r = 24, c = 2 * Math.PI * r;
+      const offset = c * (1 - pct / 100);
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 64 64" style="flex-shrink:0;">
+          <circle class="vernier-spin" cx="32" cy="32" r="29" fill="none" stroke="${color}" stroke-width="1" stroke-dasharray="2 5" opacity="0.45"/>
+          <circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--border)" stroke-width="4"/>
+          <circle cx="32" cy="32" r="${r}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round"
+                  stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" transform="rotate(-90 32 32)"
+                  style="transition:stroke-dashoffset 0.8s var(--ease-spring);"/>
+          <text x="32" y="36" text-anchor="middle" fill="var(--ink)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">${Math.round(pct)}%</text>
+        </svg>
+      `;
+    }
+
+    function svgPartitionTimeline() {
+      const x0 = 28, x1 = 872, w = x1 - x0;
+      const mx = p => x0 + (p / 155) * w;
+      const folds = [[0, 21], [22, 43], [44, 65], [66, 87], [88, 108]];
+      return `
+        <svg viewBox="0 0 900 132" class="svg-chart" role="img" aria-label="Chronological Partition and 5-Fold GroupKFold Timeline">
+          <!-- Flowing pipeline bus line -->
+          <line x1="${x0}" y1="16" x2="${x1}" y2="16" stroke="var(--border-strong)" stroke-width="1.5"/>
+          <line class="flow-dash" x1="${x0}" y1="16" x2="${x1}" y2="16" stroke="var(--accent)" stroke-width="1.5" opacity="0.8"/>
+
+          <!-- 5-Fold Training Segments -->
+          ${folds.map(([a, b], i) => {
+            const sx = mx(a), sw = mx(b + 1) - sx - 2;
+            return `
+              <g style="cursor:pointer;"
+                 onmouseenter="showTooltip(event,'<div class=\\'tt-title\\'>Training Fold ${i+1} / 5 (GroupKFold)</div><div class=\\'tt-row\\'><span class=\\'tt-k\\'>Periods</span><span class=\\'tt-v\\'>${a}–${b}</span></div><div class=\\'tt-row\\'><span class=\\'tt-k\\'>Role</span><span class=\\'tt-v\\'>Primary DML & nuisance fit</span></div>')"
+                 onmousemove="moveTooltip(event)" onmouseleave="hideTooltip()">
+                <rect class="grow-x" x="${sx}" y="30" width="${Math.max(4, sw)}" height="36" rx="5" fill="var(--accent)" fill-opacity="${0.62 + (i % 2) * 0.16}" />
+                <text x="${sx + sw / 2}" y="52" text-anchor="middle" fill="#030712" font-size="11" font-weight="700" font-family="var(--font-mono)">F${i + 1}</text>
+              </g>
+            `;
+          }).join('')}
+
+          <!-- Validation -->
+          <g style="cursor:pointer;"
+             onmouseenter="showTooltip(event,'<div class=\\'tt-title\\'>Validation Partition</div><div class=\\'tt-row\\'><span class=\\'tt-k\\'>Periods</span><span class=\\'tt-v\\'>109–131 (23 wks)</span></div><div class=\\'tt-row\\'><span class=\\'tt-k\\'>Rows</span><span class=\\'tt-v\\'>80,507 (15.34%)</span></div>')"
+             onmousemove="moveTooltip(event)" onmouseleave="hideTooltip()">
+            <rect class="grow-x" x="${mx(109)}" y="30" width="${mx(132) - mx(109) - 2}" height="36" rx="5" fill="var(--cobalt)" fill-opacity="0.82"/>
+            <text x="${(mx(109) + mx(132)) / 2}" y="52" text-anchor="middle" fill="#030712" font-size="10.5" font-weight="700" font-family="var(--font-mono)">VAL</text>
+          </g>
+
+          <!-- Exploratory Holdout -->
+          <g style="cursor:pointer;"
+             onmouseenter="showTooltip(event,'<div class=\\'tt-title\\'>Exploratory Holdout</div><div class=\\'tt-row\\'><span class=\\'tt-k\\'>Periods</span><span class=\\'tt-v\\'>132–155 (24 wks)</span></div><div class=\\'tt-row\\'><span class=\\'tt-k\\'>Rows</span><span class=\\'tt-v\\'>79,556 (15.16%)</span></div>')"
+             onmousemove="moveTooltip(event)" onmouseleave="hideTooltip()">
+            <rect class="grow-x" x="${mx(132)}" y="30" width="${mx(155) - mx(132)}" height="36" rx="5" fill="var(--amber)" fill-opacity="0.84"/>
+            <text x="${(mx(132) + mx(155)) / 2}" y="52" text-anchor="middle" fill="#030712" font-size="10.5" font-weight="700" font-family="var(--font-mono)">HOLD</text>
+          </g>
+
+          <!-- Ticks & Legend -->
+          ${[0, 22, 44, 66, 88, 109, 132, 155].map(t => `
+            <line x1="${mx(t)}" y1="72" x2="${mx(t)}" y2="79" stroke="var(--border-strong)"/>
+            <text x="${mx(t)}" y="94" text-anchor="middle" fill="var(--muted)" font-size="10" font-family="var(--font-mono)">t=${t}</text>
+          `).join('')}
+
+          <text x="${x0}" y="120" fill="var(--muted)" font-size="10.5" font-family="var(--font-mono)">Training: 364,863 (69.51%)  ·  Validation: 80,507 (15.34%)  ·  Exploratory Holdout: 79,556 (15.16%)</text>
+        </svg>
+      `;
+    }
+
+    /* ==========================================================================
+       9. VIEW 2: DEMAND FORECAST (PIPELINE + GRAPH 6 + FEATURE CONTRACT)
+       ========================================================================== */
+    function viewForecast() {
+      const s2 = state.sigma2;
+      const ratio = Math.exp(s2 / 2);
+      const filtered = DATA.featureContract.filter(f =>
+        (state.contractGroup === 'All' || f.group === state.contractGroup) &&
+        (f.name.toLowerCase().includes(state.contractSearch.toLowerCase()) || f.policy.toLowerCase().includes(state.contractSearch.toLowerCase()))
+      );
+
+      return `
+        <div class="card stagger-in">${cardReticles()}
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">4-Stage Predictive Contract Signal Pipeline</h2>
+              <p class="card-subtitle">Flow halts truthfully at the artifact gate because <span class="mono">lightgbm_demand.joblib</span> is not mounted locally.</p>
+            </div>
+            <span class="pill pill-amber mono">DEMO MODE · NO FORECAST FABRICATED</span>
+          </div>
+          <div class="card-body">
+            <svg viewBox="0 0 880 96" class="svg-chart" role="img" aria-label="4-Stage Demand Forecast Contract Pipeline">
+              ${[
+                { x: 10, t: '1. Panel Grain', s: '524,950 raw → 524,926', c: 'var(--accent)' },
+                { x: 230, t: '2. 11-Field Contract', s: 'Strict gap-aware lags', c: 'var(--accent)' },
+                { x: 450, t: '3. LightGBM log1p(y)', s: '200 est · 31 leaves', c: 'var(--amber)' },
+                { x: 670, t: '4. expm1(ŷ) Output', s: 'LOCKED (DEMO)', c: 'var(--crimson)' }
+              ].map((n, i) => `
+                <rect x="${n.x}" y="18" width="190" height="58" rx="8" fill="var(--bg-elevated)" stroke="${n.c}" stroke-opacity="0.65" stroke-width="1.3"/>
+                <text x="${n.x + 14}" y="42" fill="var(--ink)" font-size="11.5" font-weight="600">${n.t}</text>
+                <text x="${n.x + 14}" y="60" fill="var(--muted)" font-size="10" font-family="var(--font-mono)">${n.s}</text>
+                ${i < 3 ? `<line x1="${n.x + 190}" y1="47" x2="${n.x + 220}" y2="47" stroke="var(--border-strong)" stroke-width="1.8"/><line class="flow-dash" x1="${n.x + 190}" y1="47" x2="${n.x + 220}" y2="47" stroke="${i === 2 ? 'var(--amber)' : 'var(--accent)'}" stroke-width="2"/>` : ''}
+              `).join('')}
+            </svg>
+          </div>
+        </div>
+
+        <div class="grid-12">
+          <!-- Graph 6: Log-Transform Retransformation Bias Curve -->
+          <div class="card col-5 stagger-in">${cardReticles()}
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Retransformation (<span class="mono">expm1</span>) Bias Curve</h2>
+                <p class="card-subtitle">Jensen's inequality diagnostic gap (<span class="mono">σ²</span> illustrative)</p>
+              </div>
+              <span class="pill pill-amber mono">ILLUSTRATIVE</span>
+            </div>
+            <div class="card-body">
+              <div class="field-label">
+                <span>Residual Variance <span class="mono">σ²</span></span>
+                <span class="mono" style="color:var(--accent); font-weight:600;">${s2.toFixed(2)} · Ratio ${ratio.toFixed(3)}×</span>
+              </div>
+              <input type="range" min="0" max="0.60" step="0.02" value="${s2}" oninput="state.sigma2=parseFloat(this.value); navigate('forecast', true);" style="margin-bottom:14px;"/>
+              ${svgRetransform(s2)}
+              <div style="margin-top:12px; padding:10px 12px; border-radius:var(--radius-sm); background:var(--bg-canvas); border:1px solid var(--border); font-size:11.5px; color:var(--ink-2);">
+                No live LightGBM residuals are mounted. Curve illustrates <span class="mono">exp(μ + σ²/2) − 1</span> vs naive <span class="mono">expm1(μ)</span>.
+              </div>
+            </div>
+          </div>
+
+          <!-- Feature Contract Matrix -->
+          <div class="card col-7 stagger-in">${cardReticles()}
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">11-Field Exact Feature Contract</h2>
+                <p class="card-subtitle">Strict schema validation &amp; gap-aware lag continuity</p>
+              </div>
+              <input class="input mono" style="width:170px; padding:5px 9px; font-size:11.5px;" placeholder="Search field..." value="${state.contractSearch}" oninput="state.contractSearch=this.value; navigate('forecast', true);"/>
+            </div>
+            <div style="padding:10px 18px 0;">
+              <div class="seg-bar">
+                <div class="seg-pill"></div>
+                ${['All', 'IDs', 'Price', 'Controls', 'Calendar/Lag', 'DML Modifiers'].map(g => `
+                  <button class="seg-btn ${state.contractGroup === g ? 'active' : ''}" onclick="state.contractGroup='${g}'; navigate('forecast', true);">${g}</button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="table-wrap" style="margin-top:10px;">
+              <table class="t-table">
+                <thead><tr><th>Field</th><th>Group</th><th>Type</th><th>Validation / Rejection Policy</th></tr></thead>
+                <tbody>
+                  ${filtered.map(f => `
+                    <tr>
+                      <td class="mono" style="color:var(--accent); font-weight:600;">${f.name}</td>
+                      <td><span class="pill pill-neutral mono">${f.group}</span></td>
+                      <td class="mono" style="font-size:11px; color:var(--muted);">${f.type}</td>
+                      <td style="font-size:11.5px; color:var(--ink-2);">${f.policy}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function svgRetransform(s2) {
+      const W = 420, H = 220, pL = 42, pR = 16, pT = 14, pB = 30;
+      const mx = lv => pL + (lv / 4.2) * (W - pL - pR);
+      const my = u => pT + ((100 - Math.min(100, u)) / 100) * (H - pT - pB);
+      const p0 = [], p1 = [], polyTop = [], polyBot = [];
+      for (let lv = 0; lv <= 4.2; lv += 0.14) {
+        const y0 = Math.expm1(lv), y1 = Math.exp(lv + s2 / 2) - 1;
+        const x = mx(lv).toFixed(1);
+        p0.push(`${x},${my(y0).toFixed(1)}`);
+        p1.push(`${x},${my(y1).toFixed(1)}`);
+        polyTop.push(`${x},${my(y1).toFixed(1)}`);
+        polyBot.unshift(`${x},${my(y0).toFixed(1)}`);
+      }
+      return `
+        <svg viewBox="0 0 ${W} ${H}" class="svg-chart" role="img" aria-label="Retransformation Bias Curve">
+          ${[0, 25, 50, 75, 100].map(u => `<line x1="${pL}" y1="${my(u)}" x2="${W - pR}" y2="${my(u)}" stroke="var(--chart-grid)"/><text x="${pL - 6}" y="${my(u) + 3}" text-anchor="end" fill="var(--muted)" font-size="9.5" font-family="var(--font-mono)">${u}</text>`).join('')}
+          ${[0, 1, 2, 3, 4].map(lv => `<line x1="${mx(lv)}" y1="${pT}" x2="${mx(lv)}" y2="${H - pB}" stroke="var(--chart-grid)"/><text x="${mx(lv)}" y="${H - 12}" text-anchor="middle" fill="var(--muted)" font-size="9.5" font-family="var(--font-mono)">${lv}</text>`).join('')}
+          <polygon points="${polyTop.concat(polyBot).join(' ')}" fill="var(--amber-soft)"/>
+          <polyline points="${p1.join(' ')}" fill="none" stroke="var(--amber)" stroke-width="1.8" stroke-dasharray="4 3"/>
+          <polyline class="draw-line" points="${p0.join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2.2"/>
+          <text x="${pL + 8}" y="26" fill="var(--accent)" font-size="10" font-family="var(--font-mono)">— Naive expm1(μ)</text>
+          <text x="${pL + 8}" y="40" fill="var(--amber)" font-size="10" font-family="var(--font-mono)">-- exp(μ+σ²/2)−1</text>
+        </svg>
+      `;
+    }
+
+    /* ==========================================================================
+       10. VIEW 3: ELASTICITY RESEARCH (GRAPHS 3, 4, 5 + AUTO-SWEEP)
+       ========================================================================== */
+    function viewElasticity() {
+      const filtered = DATA.ate
+        .filter(r => (state.elPartition === 'All' || r.partition === state.elPartition) && (state.elContrast === 'All' || r.contrast === state.elContrast))
+        .sort((a, b) => (a[state.ateSortKey] > b[state.ateSortKey] ? 1 : -1) * state.ateSortDir);
+
+      const sPct = state.elShock;
+      const pFrac = sPct / 100;
+      const log1p = Math.log(1 + pFrac);
+      const tauVal = -1.567646 * log1p;
+      const respVal = 100 * (Math.exp(tauVal) - 1);
+
+      return `
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;" class="stagger-in">
+          <div class="seg-bar">
+            <div class="seg-pill"></div>
+            ${['All', 'Validation', 'Holdout'].map(p => `<button class="seg-btn ${state.elPartition === p ? 'active' : ''}" onclick="state.elPartition='${p}'; navigate('elasticity', true);">${p}</button>`).join('')}
+          </div>
+          <div class="seg-bar">
+            <div class="seg-pill"></div>
+            ${['All', '+1%', '+5%'].map(c => `<button class="seg-btn ${state.elContrast === c ? 'active' : ''}" onclick="state.elContrast='${c}'; navigate('elasticity', true);">Contrast: ${c}</button>`).join('')}
+          </div>
+        </div>
+
+        <!-- Graph 3: Full Forest Plot -->
+        <div class="card stagger-in">${cardReticles()}
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Full Aggregate ATE Elasticity Forest Plot (95% CI)</h2>
+              <p class="card-subtitle">Reference line at Validation mean (<span class="mono">-1.567646</span>). Aggregate <span class="mono">ate_interval()</span> ≠ row-level CATE <span class="mono">effect_interval()</span>.</p>
+            </div>
+            <span class="pill pill-accent mono">Holdout = Exploratory</span>
+          </div>
+          <div class="card-body">${svgForest(filtered, false)}</div>
+        </div>
+
+        <!-- Graph 4 (Nonlinear Response + Auto-Sweep) & Graph 5 (Robustness Firewall) -->
+        <div class="grid-12">
+          <div class="card col-7 stagger-in">${cardReticles()}
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Nonlinear Finite Demand Response Curve (ΔP% ∈ [-10%, +10%])</h2>
+                <p class="card-subtitle">Dual Validation &amp; Holdout exact curves vs naive linear approximation</p>
+              </div>
+              <button class="btn ${state.elSweeping ? 'btn-primary' : ''}" onclick="toggleAutoSweep()">
+                ${state.elSweeping ? '❚❚ Stop Sweep' : '▶ Sweep'}
+              </button>
+            </div>
+            <div class="card-body">
+              <div class="field-label">
+                <span>Interactive Price Shock <span class="mono">ΔP%</span></span>
+                <span class="mono" style="color:var(--accent); font-weight:700;">${sPct >= 0 ? '+' : ''}${sPct.toFixed(1)}%</span>
+              </div>
+              <input id="shockSlider" type="range" min="-10" max="10" step="0.2" value="${sPct}" oninput="setShock(parseFloat(this.value))" style="margin-bottom:12px;"/>
+
+              ${svgNonlinearCurve(sPct)}
+
+              <!-- Live 4-Stage Mathematical Transformation Pipeline -->
+              <div class="grid-4" style="gap:8px; margin-top:12px;">
+                <div style="padding:8px 10px; border-radius:6px; background:var(--bg-canvas); border:1px solid var(--border);">
+                  <div style="font-size:9.5px; color:var(--muted);">1. PRICE SHOCK</div>
+                  <div id="pipeP" class="mono" style="font-size:13px; font-weight:700; color:var(--ink);">${sPct >= 0 ? '+' : ''}${sPct.toFixed(1)}%</div>
+                </div>
+                <div style="padding:8px 10px; border-radius:6px; background:var(--bg-canvas); border:1px solid var(--border);">
+                  <div style="font-size:9.5px; color:var(--muted);">2. LOG(1 + p)</div>
+                  <div id="pipeLog" class="mono" style="font-size:13px; font-weight:700; color:var(--cobalt);">${log1p.toFixed(5)}</div>
+                </div>
+                <div style="padding:8px 10px; border-radius:6px; background:var(--bg-canvas); border:1px solid var(--border);">
+                  <div style="font-size:9.5px; color:var(--muted);">3. τ = ε·log(1+p)</div>
+                  <div id="pipeTau" class="mono" style="font-size:13px; font-weight:700; color:var(--amber);">${tauVal.toFixed(5)}</div>
+                </div>
+                <div style="padding:8px 10px; border-radius:6px; background:var(--bg-canvas); border:1px solid var(--border);">
+                  <div style="font-size:9.5px; color:var(--muted);">4. 100(exp(τ)−1)%</div>
+                  <div id="pipeResp" class="mono" style="font-size:13px; font-weight:700; color:var(--accent);">${respVal.toFixed(3)}%</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Graph 5: Specification Robustness with Population Firewall -->
+          <div class="card col-5 stagger-in">${cardReticles()}
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Specification Robustness Comparison</h2>
+                <p class="card-subtitle">Explicit population boundary firewall</p>
+              </div>
+            </div>
+            <div class="card-body">${svgRobustness()}</div>
+            <div class="card-footer">
+              <strong>Do Not Compare Like-for-Like:</strong> Training-support-restricted (<span class="mono">n=72,801</span>) drops 9.57% of validation rows.
+            </div>
+          </div>
+        </div>
+
+        <!-- Sortable Sourced Estimate Register -->
+        <div class="card stagger-in">${cardReticles()}
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Sourced Estimate Register (Full Precision)</h2>
+              <p class="card-subtitle">Click column headers to sort</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="t-table">
+              <thead>
+                <tr>
+                  <th onclick="sortAte('partition')">Partition ↕</th>
+                  <th onclick="sortAte('contrast')">Contrast ↕</th>
+                  <th onclick="sortAte('effect')">ate_effect ↕</th>
+                  <th>Effect 95% CI</th>
+                  <th onclick="sortAte('elasticity')">Elasticity ↕</th>
+                  <th>Elasticity 95% CI</th>
+                  <th onclick="sortAte('finite')">Finite ΔQ% ↕</th>
+                  <th onclick="sortAte('n')">n ↕</th>
+                </tr>
+              </thead>
+              <tbody class="mono">
+                ${filtered.map(r => `
+                  <tr>
+                    <td style="font-family:var(--font-sans); font-weight:600;">${r.partition}</td>
+                    <td>${r.contrast}</td>
+                    <td>${r.effect.toFixed(6)}</td>
+                    <td style="color:var(--muted);">[${r.eLow.toFixed(6)}, ${r.eHigh.toFixed(6)}]</td>
+                    <td style="color:var(--accent); font-weight:600;">${r.elasticity.toFixed(6)}</td>
+                    <td style="color:var(--ink-2);">[${r.ciLow.toFixed(6)}, ${r.ciHigh.toFixed(6)}]</td>
+                    <td>${r.finite.toFixed(6)}%</td>
+                    <td>${r.n.toLocaleString()}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function sortAte(key) {
+      if (state.ateSortKey === key) state.ateSortDir *= -1;
+      else { state.ateSortKey = key; state.ateSortDir = 1; }
+      navigate('elasticity', true);
+    }
+
+    function svgForest(rows, compact) {
+      const W = compact ? 420 : 860, left = compact ? 115 : 170, right = compact ? 22 : 120;
+      const rowH = compact ? 38 : 46, H = Math.max(120, rows.length * rowH + 54);
+      const lo = -1.78, hi = -1.34;
+      const mx = v => left + ((v - lo) / (hi - lo)) * (W - left - right);
+      const ticks = compact ? [-1.75, -1.60, -1.45, -1.35] : [-1.75, -1.70, -1.65, -1.60, -1.55, -1.50, -1.45, -1.40, -1.35];
+      const refX = mx(-1.567646);
+
+      return `
+        <svg viewBox="0 0 ${W} ${H}" class="svg-chart" role="img" aria-label="ATE Elasticity Forest Plot">
+          ${ticks.map(t => `<line x1="${mx(t)}" y1="12" x2="${mx(t)}" y2="${H - 32}" stroke="var(--chart-grid)"/><text x="${mx(t)}" y="${H - 14}" text-anchor="middle" fill="var(--muted)" font-size="10" font-family="var(--font-mono)">${t.toFixed(2)}</text>`).join('')}
+          <line x1="${refX}" y1="10" x2="${refX}" y2="${H - 32}" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.75"/>
+          ${!compact ? `<text x="${refX + 5}" y="18" fill="var(--accent)" font-size="9.5" font-family="var(--font-mono)">Val Mean (-1.567646)</text>` : ''}
+          ${rows.map((r, i) => {
+            const y = 32 + i * rowH, col = r.partition === 'Validation' ? 'var(--accent)' : 'var(--cobalt)';
+            const xP = mx(r.elasticity), xL = mx(r.ciLow), xH = mx(r.ciHigh);
+            return `
+              <g data-ate-id="${r.id}" style="cursor:pointer; transition:opacity 0.18s ease;"
+                 onmouseenter="highlightAte('${r.id}'); showTooltip(event,'<div class=\\'tt-title\\'>${r.partition} (${r.contrast})</div><div class=\\'tt-row\\'><span class=\\'tt-k\\'>ate_effect</span><span class=\\'tt-v\\'>${r.effect.toFixed(8)}</span></div><div class=\\'tt-row\\'><span class=\\'tt-k\\'>Elasticity</span><span class=\\'tt-v\\'>${r.elasticity.toFixed(6)}</span></div><div class=\\'tt-row\\'><span class=\\'tt-k\\'>95% CI</span><span class=\\'tt-v\\'>[${r.ciLow.toFixed(4)}, ${r.ciHigh.toFixed(4)}]</span></div><div class=\\'tt-row\\'><span class=\\'tt-k\\'>Finite ΔQ%</span><span class=\\'tt-v\\'>${r.finite.toFixed(6)}%</span></div><div class=\\'tt-row\\'><span class=\\'tt-k\\'>n</span><span class=\\'tt-v\\'>${r.n.toLocaleString()}</span></div>')"
+                 onmousemove="moveTooltip(event)" onmouseleave="highlightAte(null); hideTooltip()">
+                <rect x="0" y="${y - 16}" width="${W}" height="32" fill="transparent"/>
+                <text x="4" y="${y + 4}" fill="var(--ink)" font-size="${compact ? 11 : 12}" font-weight="600">${r.partition} (${r.contrast})</text>
+                <line x1="${xL}" y1="${y}" x2="${xH}" y2="${y}" stroke="${col}" stroke-width="2.4"/>
+                <line x1="${xL}" y1="${y - 5}" x2="${xL}" y2="${y + 5}" stroke="${col}" stroke-width="1.8"/>
+                <line x1="${xH}" y1="${y - 5}" x2="${xH}" y2="${y + 5}" stroke="${col}" stroke-width="1.8"/>
+                <circle class="beacon-halo" cx="${xP}" cy="${y}" r="5" fill="${col}" opacity="0.4"/>
+                <circle cx="${xP}" cy="${y}" r="4.5" fill="var(--bg-surface-solid)" stroke="${col}" stroke-width="2.4"/>
+                ${!compact ? `<text x="${W - 6}" y="${y + 4}" text-anchor="end" fill="var(--ink-2)" font-size="11" font-family="var(--font-mono)">${r.elasticity.toFixed(6)}</text>` : ''}
+              </g>
+            `;
+          }).join('')}
+        </svg>
+      `;
+    }
+
+    function svgNonlinearCurve(sPct) {
+      const W = 540, H = 225, pL = 48, pR = 16, pT = 16, pB = 30;
+      const mx = p => pL + ((p + 10) / 20) * (W - pL - pR);
+      const my = q => pT + ((20 - q) / 40) * (H - pT - pB);
+      const eq = (b, p) => 100 * (Math.exp(b * Math.log(1 + p / 100)) - 1);
+
+      const vPts = [], hPts = [], lPts = [], bTop = [], bBot = [];
+      for (let p = -10; p <= 10; p += 0.5) {
+        const x = mx(p).toFixed(1);
+        vPts.push(`${x},${my(eq(-1.567646, p)).toFixed(1)}`);
+        hPts.push(`${x},${my(eq(-1.557349, p)).toFixed(1)}`);
+        lPts.push(`${x},${my(-1.567646 * p).toFixed(1)}`);
+        const q1 = eq(-1.729530, p), q2 = eq(-1.405763, p);
+        bTop.push(`${x},${my(Math.max(q1, q2)).toFixed(1)}`);
+        bBot.unshift(`${x},${my(Math.min(q1, q2)).toFixed(1)}`);
+      }
+      const cx = mx(sPct), cy = my(eq(-1.567646, sPct));
+
+      return `
+        <svg id="nlChartSvg" viewBox="0 0 ${W} ${H}" class="svg-chart" role="img" aria-label="Nonlinear Finite Demand Response Curve">
+          ${[-20, -10, 0, 10, 20].map(q => `<line x1="${pL}" y1="${my(q)}" x2="${W - pR}" y2="${my(q)}" stroke="${q === 0 ? 'var(--border-strong)' : 'var(--chart-grid)'}"/><text x="${pL - 6}" y="${my(q) + 3}" text-anchor="end" fill="var(--muted)" font-size="9.5" font-family="var(--font-mono)">${q > 0 ? '+' : ''}${q}%</text>`).join('')}
+          ${[-10, -5, 0, 5, 10].map(p => `<line x1="${mx(p)}" y1="${pT}" x2="${mx(p)}" y2="${H - pB}" stroke="${p === 0 ? 'var(--border-strong)' : 'var(--chart-grid)'}"/><text x="${mx(p)}" y="${H - 12}" text-anchor="middle" fill="var(--muted)" font-size="9.5" font-family="var(--font-mono)">${p > 0 ? '+' : ''}${p}%</text>`).join('')}
+          <polygon points="${bTop.concat(bBot).join(' ')}" fill="var(--chart-band)"/>
+          <polyline points="${lPts.join(' ')}" fill="none" stroke="var(--muted)" stroke-width="1.3" stroke-dasharray="4 3"/>
+          <polyline class="draw-line" points="${hPts.join(' ')}" fill="none" stroke="var(--cobalt)" stroke-width="1.6" opacity="0.8"/>
+          <polyline class="draw-line" points="${vPts.join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2.3"/>
+          <!-- Pinned +1% and +5% markers -->
+          <circle cx="${mx(1)}" cy="${my(eq(-1.567646, 1))}" r="3.5" fill="var(--bg-surface-solid)" stroke="var(--accent)" stroke-width="2"/>
+          <circle cx="${mx(5)}" cy="${my(eq(-1.567646, 5))}" r="3.5" fill="var(--bg-surface-solid)" stroke="var(--accent)" stroke-width="2"/>
+          <!-- Active crosshair -->
+          <line id="nlCross" x1="${cx}" y1="${pT}" x2="${cx}" y2="${H - pB}" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="3 2"/>
+          <circle id="nlActiveDot" cx="${cx}" cy="${cy}" r="5" fill="var(--accent)" stroke="var(--bg-surface-solid)" stroke-width="2"/>
+        </svg>
+      `;
+    }
+
+    function setShock(sPct) {
+      state.elShock = sPct;
+      const sl = document.getElementById('shockSlider');
+      if (sl) sl.value = sPct;
+      const pFrac = sPct / 100;
+      const l = Math.log(1 + pFrac);
+      const tau = -1.567646 * l;
+      const resp = 100 * (Math.exp(tau) - 1);
+      const pEl = document.getElementById('pipeP'), lEl = document.getElementById('pipeLog'), tEl = document.getElementById('pipeTau'), rEl = document.getElementById('pipeResp');
+      if (pEl) pEl.textContent = `${sPct >= 0 ? '+' : ''}${sPct.toFixed(1)}%`;
+      if (lEl) lEl.textContent = l.toFixed(5);
+      if (tEl) tEl.textContent = tau.toFixed(5);
+      if (rEl) rEl.textContent = `${resp.toFixed(3)}%`;
+
+      const cross = document.getElementById('nlCross'), dot = document.getElementById('nlActiveDot');
+      if (cross && dot) {
+        const cx = 48 + ((sPct + 10) / 20) * (540 - 48 - 16);
+        const cy = 16 + ((20 - resp) / 40) * (225 - 16 - 30);
+        cross.setAttribute('x1', cx); cross.setAttribute('x2', cx);
+        dot.setAttribute('cx', cx); dot.setAttribute('cy', cy);
+      }
+    }
+
+    function toggleAutoSweep() {
+      state.elSweeping = !state.elSweeping;
+      navigate('elasticity', true);
+      if (state.elSweeping) {
+        const step = () => {
+          if (!state.elSweeping || state.view !== 'elasticity') return;
+          let next = state.elShock + 0.14 * state.elSweepDir;
+          if (next >= 10) { next = 10; state.elSweepDir = -1; }
+          if (next <= -10) { next = -10; state.elSweepDir = 1; }
+          setShock(next);
+          sweepRaf = requestAnimationFrame(step);
+        };
+        sweepRaf = requestAnimationFrame(step);
+      } else {
+        cancelAnimationFrame(sweepRaf);
+      }
+    }
+
+    function svgRobustness() {
+      const W = 400, H = 210, left = 12, barStart = 152, barEnd = 330;
+      const mx = v => barStart + ((Math.abs(v) - 1.4) / (1.76 - 1.4)) * (barEnd - barStart);
+      return `
+        <svg viewBox="0 0 ${W} ${H}" class="svg-chart" role="img" aria-label="Specification Robustness Chart">
+          ${DATA.robustness.slice(0, 2).map((r, i) => {
+            const y = 24 + i * 48, bw = mx(r.val) - barStart;
+            return `
+              <text x="${left}" y="${y + 12}" fill="var(--ink)" font-size="11" font-weight="600">${r.label}</text>
+              <text x="${left}" y="${y + 26}" fill="var(--muted)" font-size="9.5">${r.pop}</text>
+              <rect x="${barStart}" y="${y + 6}" width="${barEnd - barStart}" height="14" rx="3" fill="var(--bg-canvas)" stroke="var(--border)"/>
+              <rect class="grow-x" x="${barStart}" y="${y + 6}" width="${bw}" height="14" rx="3" fill="var(--accent)"/>
+              <text x="${barEnd + 8}" y="${y + 17}" fill="var(--ink)" font-size="10.5" font-family="var(--font-mono)">${r.val.toFixed(4)}</text>
+            `;
+          }).join('')}
+          <line x1="${left}" y1="118" x2="${W - 8}" y2="118" stroke="var(--crimson)" stroke-width="1.3" stroke-dasharray="5 3"/>
+          <text x="${left}" y="132" fill="var(--crimson)" font-size="9.5" font-weight="700" font-family="var(--font-mono)">POPULATION FIREWALL (DIFFERENT n)</text>
+          ${(() => {
+            const r = DATA.robustness[2], y = 148, bw = mx(r.val) - barStart;
+            return `
+              <text x="${left}" y="${y + 12}" fill="var(--ink)" font-size="11" font-weight="600">${r.label}</text>
+              <text x="${left}" y="${y + 26}" fill="var(--muted)" font-size="9.5">${r.pop}</text>
+              <rect x="${barStart}" y="${y + 6}" width="${barEnd - barStart}" height="14" rx="3" fill="var(--bg-canvas)" stroke="var(--border)"/>
+              <rect class="grow-x" x="${barStart}" y="${y + 6}" width="${bw}" height="14" rx="3" fill="var(--amber)"/>
+              <text x="${barEnd + 8}" y="${y + 17}" fill="var(--amber)" font-size="10.5" font-family="var(--font-mono)">${r.val.toFixed(4)}</text>
+            `;
+          })()}
+        </svg>
+      `;
+    }
+
+    /* ==========================================================================
+       11. VIEW 4: SUPPORT DIAGNOSTICS (GRAPH 7 GAUGES + LASER RULE SIMULATOR)
+       ========================================================================== */
+    function viewSupport() {
+      const price = 2.49 + (state.simPct / 100) * (4.99 - 2.49);
+      const okObs = state.simObs >= 12;
+      const okUniq = state.simUniq >= 2;
+      const okLocal = state.simLocal >= 3;
+      const inSafeTail = state.simPct >= 5 && state.simPct <= 95;
+      const allPass = okObs && okUniq && okLocal && inSafeTail;
+
+      return `
+        <div class="grid-3">
+          ${DATA.supportGauges.map(g => `
+            <div class="card stagger-in" data-tilt="1">${cardReticles()}
+              <div class="card-body" style="display:flex; align-items:center; gap:14px;">
+                ${svgOrbitalRing(g.pct, g.color, 76)}
+                <div>
+                  <div style="font-size:12.5px; font-weight:600; color:var(--ink);">${g.label}</div>
+                  <div class="mono" style="font-size:19px; font-weight:700; color:${g.color}; margin-top:2px;">${g.pct.toFixed(4)}%</div>
+                  <div style="font-size:11px; color:var(--muted); margin-top:2px;">${g.sub}</div>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="card stagger-in">${cardReticles()}
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Local Support Rule Simulator &amp; Laser-Scan Distribution Strip</h2>
+              <p class="card-subtitle">Tests all 4 <span class="mono">OPTIMIZATION_METHODOLOGY.md</span> heuristics live.</p>
+            </div>
+            <span class="pill pill-amber mono">ILLUSTRATIVE SIMULATOR — NOT LIVE PANEL SUPPORT</span>
+          </div>
+          <div class="card-body">
+            <div class="grid-4" style="margin-bottom:16px;">
+              <div>
+                <div class="field-label"><span>Historical Obs (≥12)</span><span class="mono">${state.simObs}</span></div>
+                <input type="range" min="0" max="40" value="${state.simObs}" oninput="state.simObs=+this.value; navigate('support', true);"/>
+              </div>
+              <div>
+                <div class="field-label"><span>Unique Prices (≥2)</span><span class="mono">${state.simUniq}</span></div>
+                <input type="range" min="1" max="10" value="${state.simUniq}" oninput="state.simUniq=+this.value; navigate('support', true);"/>
+              </div>
+              <div>
+                <div class="field-label"><span>±5% Local Hits (≥3)</span><span class="mono">${state.simLocal}</span></div>
+                <input type="range" min="0" max="8" value="${state.simLocal}" oninput="state.simLocal=+this.value; navigate('support', true);"/>
+              </div>
+              <div>
+                <div class="field-label"><span>Candidate Pct</span><span class="mono">$${price.toFixed(2)} (P${state.simPct})</span></div>
+                <input type="range" min="0" max="100" value="${state.simPct}" oninput="state.simPct=+this.value; navigate('support', true);"/>
+              </div>
+            </div>
+
+            <!-- Laser-Scan Price Support Strip SVG -->
+            <svg viewBox="0 0 800 92" class="svg-chart" role="img" aria-label="Laser-Scan Support Distribution Strip">
+              <!-- P5-P95 Safe Zone -->
+              <rect x="68" y="18" width="664" height="44" rx="4" fill="var(--emerald-soft)" stroke="var(--emerald)" stroke-opacity="0.35"/>
+              <!-- Full Observed Bar -->
+              <rect x="32" y="34" width="736" height="12" rx="3" fill="var(--bg-canvas)" stroke="var(--border-strong)"/>
+              <!-- Laser Scan Beam -->
+              <line class="laser-scan-line" x1="32" y1="12" x2="32" y2="68" stroke="var(--accent)" stroke-width="2" opacity="0.65"/>
+              <!-- Candidate ±5% Caliper -->
+              ${(() => {
+                const cx = 32 + (state.simPct / 100) * 736;
+                return `<rect x="${Math.max(32, cx - 36)}" y="18" width="72" height="44" fill="var(--accent-soft)" stroke="var(--accent)" stroke-dasharray="3 2"/>
+                        <line x1="${cx}" y1="10" x2="${cx}" y2="70" stroke="var(--accent)" stroke-width="2.2"/>
+                        <circle cx="${cx}" cy="40" r="5" fill="${allPass ? 'var(--emerald)' : 'var(--amber)'}" stroke="var(--bg-surface-solid)" stroke-width="1.8"/>`;
+              })()}
+              <text x="32" y="84" fill="var(--muted)" font-size="10" font-family="var(--font-mono)">$2.49 (P0)</text>
+              <text x="68" y="84" fill="var(--emerald)" font-size="10" font-family="var(--font-mono)">P5</text>
+              <text x="720" y="84" fill="var(--emerald)" font-size="10" font-family="var(--font-mono)">P95</text>
+              <text x="768" y="84" text-anchor="end" fill="var(--muted)" font-size="10" font-family="var(--font-mono)">$4.99 (P100)</text>
+            </svg>
+
+            <div class="grid-4" style="margin-top:14px;">
+              <div class="pill ${okObs ? 'pill-emerald' : 'pill-crimson'} mono" style="justify-content:center; padding:8px;">Obs: ${okObs ? 'PASS' : 'SPARSE (<12)'}</div>
+              <div class="pill ${okUniq ? 'pill-emerald' : 'pill-crimson'} mono" style="justify-content:center; padding:8px;">Unique: ${okUniq ? 'PASS' : 'BLOCK (<2)'}</div>
+              <div class="pill ${okLocal ? 'pill-emerald' : 'pill-crimson'} mono" style="justify-content:center; padding:8px;">±5% Hits: ${okLocal ? 'PASS' : 'LOW (<3)'}</div>
+              <div class="pill ${inSafeTail ? 'pill-emerald' : 'pill-amber'} mono" style="justify-content:center; padding:8px;">Tail: ${inSafeTail ? 'P5–P95 SAFE' : 'TAIL WARN'}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       12. VIEW 5: SCENARIO LAB (GRAPH 8 + SHAKE GUARDRAIL + AUDIT TRAIL)
+       ========================================================================== */
+    function applyScenarioPreset(preset) {
+      state.scPreset = preset;
+      if (preset === 'missingCost') { state.scCost = ''; state.scMin = 2.49; state.scMax = 4.29; }
+      if (preset === 'invalidBounds') { state.scCost = 2.10; state.scMin = 4.20; state.scMax = 2.80; }
+      if (preset === 'valid') { state.scCost = 1.95; state.scMin = 2.49; state.scMax = 4.29; }
+      navigate('scenario', true);
+    }
+
+    function viewScenario() {
+      const cost = state.scCost === '' ? NaN : parseFloat(state.scCost);
+      const validCost = !isNaN(cost) && cost >= 0;
+      const validBounds = validCost && state.scMin <= state.scMax;
+      const marginFloor = validCost && state.scMargin < 100 ? cost / (1 - state.scMargin / 100) : NaN;
+      const prices = state.scGrid.split(',').map(s => parseFloat(s.trim())).filter(n => !isNaN(n) && n > 0);
+      const evaluated = prices.map(p => {
+        const gm = validCost ? ((p - cost) / p) * 100 : NaN;
+        let status = 'FEASIBLE GRID SLOT · OFFLINE', color = 'var(--emerald)', pill = 'pill-emerald';
+        if (!validCost) { status = 'BLOCKED: MISSING COST'; color = 'var(--crimson)'; pill = 'pill-crimson'; }
+        else if (!validBounds) { status = 'BLOCKED: MIN > MAX'; color = 'var(--crimson)'; pill = 'pill-crimson'; }
+        else if (p < cost) { status = 'BELOW COST'; color = 'var(--crimson)'; pill = 'pill-crimson'; }
+        else if (gm < state.scMargin) { status = 'BELOW MARGIN'; color = 'var(--amber)'; pill = 'pill-amber'; }
+        else if (p < state.scMin || p > state.scMax) { status = 'OUT OF BOUNDS'; color = 'var(--amber)'; pill = 'pill-amber'; }
+        return { p, gm, status, color, pill };
+      });
+
+      return `
+        <div class="gov-banner stagger-in" style="border-left-color:var(--crimson);">
+          <div style="font-size:12.5px;"><strong class="mono" style="color:var(--crimson);">profit_recommendation_ready = false</strong> · No winning price returned · No external retail write-back.</div>
+          <div class="seg-bar">
+            <div class="seg-pill"></div>
+            <button class="seg-btn ${state.scPreset === 'missingCost' ? 'active' : ''}" onclick="applyScenarioPreset('missingCost')">Missing Cost</button>
+            <button class="seg-btn ${state.scPreset === 'invalidBounds' ? 'active' : ''}" onclick="applyScenarioPreset('invalidBounds')">Invalid Bounds</button>
+            <button class="seg-btn ${state.scPreset === 'valid' ? 'active' : ''}" onclick="applyScenarioPreset('valid')">Valid Demo</button>
+          </div>
+        </div>
+
+        <div class="grid-12">
+          <div class="card col-5 stagger-in ${state.scShake ? 'shake-blocked' : ''}">${cardReticles()}
+            <div class="card-header">
+              <div><h2 class="card-title">External Business Inputs</h2><p class="card-subtitle">Hard guardrails trigger shake feedback when violated.</p></div>
+            </div>
+            <div class="card-body">
+              <div class="grid-2" style="gap:12px;">
+                <div><label class="field-label">Unit Cost ($)</label><input class="input mono" type="number" step="0.01" value="${state.scCost}" oninput="state.scCost=this.value; navigate('scenario', true);"/></div>
+                <div><label class="field-label">Min Margin (%)</label><input class="input mono" type="number" step="1" value="${state.scMargin}" oninput="state.scMargin=+this.value; navigate('scenario', true);"/></div>
+                <div><label class="field-label">Approved Min ($)</label><input class="input mono" type="number" step="0.01" value="${state.scMin}" oninput="state.scMin=+this.value; navigate('scenario', true);"/></div>
+                <div><label class="field-label">Approved Max ($)</label><input class="input mono" type="number" step="0.01" value="${state.scMax}" oninput="state.scMax=+this.value; navigate('scenario', true);"/></div>
+              </div>
+              <div style="margin-top:12px;"><label class="field-label">Optional Inventory Cap</label><input class="input mono" type="number" value="${state.scInv}" oninput="state.scInv=+this.value;"/></div>
+              <div style="margin-top:12px;"><label class="field-label">Candidate Price Grid (CSV)</label><input class="input mono" value="${state.scGrid}" oninput="state.scGrid=this.value; navigate('scenario', true);"/></div>
+              <button class="btn btn-primary" style="width:100%; margin-top:14px;" onclick="submitScenario(${validCost && validBounds})">Validate &amp; Append Audit Run</button>
+            </div>
+          </div>
+
+          <div class="card col-7 stagger-in">${cardReticles()}
+            <div class="card-header">
+              <div><h2 class="card-title">Dynamic Constraint Feasibility Strip Plot</h2><p class="card-subtitle">Cost floor, margin threshold, approved window &amp; candidate glyphs</p></div>
+            </div>
+            <div class="card-body">
+              ${svgFeasibilityStrip(evaluated, cost, marginFloor, state.scMin, state.scMax)}
+              <div class="table-wrap" style="margin-top:12px;">
+                <table class="t-table">
+                  <thead><tr><th>Candidate</th><th>Gross Margin</th><th>Classification</th></tr></thead>
+                  <tbody>
+                    ${evaluated.map(c => `<tr><td class="mono" style="font-weight:600;">$${c.p.toFixed(2)}</td><td class="mono">${isNaN(c.gm) ? '—' : c.gm.toFixed(1) + '%'}</td><td><span class="pill ${c.pill} mono">${c.status}</span></td></tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card stagger-in">${cardReticles()}
+          <div class="card-header">
+            <div><h2 class="card-title">Immutable In-Memory Run Audit Trail</h2><p class="card-subtitle">Click any row to open the JSON Payload Inspector</p></div>
+            <span class="pill pill-neutral mono">${state.auditRuns.length} RECORD(S)</span>
+          </div>
+          <div class="table-wrap">
+            <table class="t-table">
+              <thead><tr><th>Run ID (UUID)</th><th>Timestamp</th><th>Status</th><th>Guardrail Notes</th></tr></thead>
+              <tbody>
+                ${state.auditRuns.map((r, i) => `
+                  <tr style="cursor:pointer;" onclick="openJsonModal(${i})">
+                    <td class="mono" style="color:var(--accent); font-size:11.5px;">${r.run_id}</td>
+                    <td class="mono" style="color:var(--muted); font-size:11.5px;">${r.timestamp}</td>
+                    <td><span class="pill ${r.status.includes('BLOCK') ? 'pill-crimson' : 'pill-amber'} mono">${r.status}</span></td>
+                    <td style="font-size:11.5px; color:var(--ink-2);">${r.warnings.join(' · ')}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function svgFeasibilityStrip(items, cost, mFloor, minP, maxP) {
+      const vals = [minP, maxP, cost, ...items.map(i => i.p)].filter(v => !isNaN(v) && isFinite(v));
+      const lo = Math.max(0, Math.floor((Math.min(...vals) - 0.3) * 2) / 2);
+      const hi = Math.ceil((Math.max(...vals) + 0.3) * 2) / 2;
+      const W = 580, H = 104, pad = 28;
+      const mx = v => pad + ((Math.max(lo, Math.min(hi, v)) - lo) / Math.max(0.5, hi - lo)) * (W - 2 * pad);
+      return `
+        <svg viewBox="0 0 ${W} ${H}" class="svg-chart" role="img" aria-label="Constraint Feasibility Strip Plot">
+          ${minP <= maxP ? `<rect x="${mx(minP)}" y="22" width="${Math.max(2, mx(maxP) - mx(minP))}" height="44" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity="0.4"/>` : ''}
+          ${!isNaN(cost) ? `<line x1="${mx(cost)}" y1="14" x2="${mx(cost)}" y2="74" stroke="var(--crimson)" stroke-width="1.6" stroke-dasharray="3 2"/><text x="${mx(cost)}" y="11" text-anchor="middle" fill="var(--crimson)" font-size="9" font-family="var(--font-mono)">Cost $${cost.toFixed(2)}</text>` : ''}
+          ${!isNaN(mFloor) && mFloor <= hi ? `<line x1="${mx(mFloor)}" y1="18" x2="${mx(mFloor)}" y2="74" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="3 2"/><text x="${mx(mFloor)}" y="86" text-anchor="middle" fill="var(--amber)" font-size="9" font-family="var(--font-mono)">Margin $${mFloor.toFixed(2)}</text>` : ''}
+          <line x1="${pad}" y1="44" x2="${W - pad}" y2="44" stroke="var(--border-strong)" stroke-width="1.5"/>
+          ${items.map(c => `<circle cx="${mx(c.p)}" cy="44" r="6" fill="${c.color}" stroke="var(--bg-surface-solid)" stroke-width="2" style="transition:cx 0.35s var(--ease-spring);"/>`).join('')}
+          <text x="${pad}" y="96" fill="var(--muted)" font-size="9.5" font-family="var(--font-mono)">$${lo.toFixed(2)}</text>
+          <text x="${W - pad}" y="96" text-anchor="end" fill="var(--muted)" font-size="9.5" font-family="var(--font-mono)">$${hi.toFixed(2)}</text>
+        </svg>
+      `;
+    }
+
+    function submitScenario(valid) {
+      const id = genUUID();
+      if (!valid) {
+        state.scShake = true;
+        state.auditRuns.unshift({
+          run_id: id, timestamp: new Date().toLocaleTimeString(), status: 'BLOCKED_422',
+          warnings: ['Hard guardrail triggered (missing cost or min > max)', 'No winning price returned'],
+          payload: { run_id: id, cost: state.scCost, min: state.scMin, max: state.scMax, profit_recommendation_ready: false }
+        });
+        showToast('Guardrail blocked submission — audit record logged');
+        navigate('scenario', true);
+        setTimeout(() => { state.scShake = false; }, 500);
+        return;
+      }
+      state.auditRuns.unshift({
+        run_id: id, timestamp: new Date().toLocaleTimeString(), status: 'OFFLINE_DEMO_423',
+        warnings: ['Bounds validated offline', 'profit_recommendation_ready = false'],
+        payload: { run_id: id, cost: +state.scCost, min: state.scMin, max: state.scMax, min_margin: state.scMargin, inv_cap: state.scInv, profit_recommendation_ready: false }
+      });
+      showToast(`Logged ${id.slice(0, 14)}…`);
+      navigate('scenario', true);
+    }
+
+    /* ==========================================================================
+       13. VIEW 6: MODEL REGISTRY & SHA-256 PROVENANCE VAULT
+       ========================================================================== */
+    function viewRegistry() {
+      const selArt = DATA.artifacts.find(a => a.id === state.selectedArtifact) || DATA.artifacts[0];
+      const filteredArts = DATA.artifacts.filter(a =>
+        (state.artifactFilter === 'All' || a.group === state.artifactFilter) &&
+        a.name.toLowerCase().includes(state.artifactSearch.toLowerCase())
+      );
+      const rec = DATA.recoveryStages[state.recoveryIdx];
+
+      return `
+        <!-- Phase 6.5 -> 6.6 Recovery Progression -->
+        <div class="card stagger-in">${cardReticles()}
+          <div class="card-header">
+            <div><h2 class="card-title">Phase 6.5 → 6.6 Recovery Progression</h2><p class="card-subtitle">Click any milestone to inspect resolution details</p></div>
+            <span class="pill pill-emerald mono">25 / 25 CLOSED</span>
+          </div>
+          <div class="card-body">
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:12px;">
+              ${DATA.recoveryStages.map((s, i) => `
+                <button class="btn" style="flex-direction:column; align-items:flex-start; padding:10px 12px; border-color:${state.recoveryIdx === i ? s.color : 'var(--border)'};" onclick="state.recoveryIdx=${i}; navigate('registry', true);">
+                  <span class="mono" style="font-size:15px; font-weight:700; color:${s.color};">${s.label}</span>
+                  <span style="font-size:11px; color:var(--ink-2);">${s.title}</span>
+                </button>
+              `).join('')}
+            </div>
+            <div style="height:5px; background:var(--bg-canvas); border-radius:99px; overflow:hidden; margin-bottom:10px;">
+              <div class="grow-x" style="height:100%; width:${state.recoveryIdx === 0 ? '84%' : state.recoveryIdx === 1 ? '96%' : '100%'}; background:${rec.color}; transition:width 0.4s var(--ease-spring);"></div>
+            </div>
+            <div style="font-size:12px; color:var(--ink-2);"><strong style="color:${rec.color};">${rec.title}:</strong> ${rec.detail}</div>
+          </div>
+        </div>
+
+        <!-- Interactive SVG Artifact Isolation & Pairing Topology -->
+        <div class="card stagger-in">${cardReticles()}
+          <div class="card-header">
+            <div><h2 class="card-title">Interactive Artifact Isolation &amp; Pairing Topology</h2><p class="card-subtitle">Click any node to inspect pairing rules &amp; status. Cross-pairing is strictly blocked.</p></div>
+            <span class="pill pill-crimson mono">NO CROSS-PAIRING FIREWALL</span>
+          </div>
+          <div class="card-body">
+            <svg viewBox="0 0 860 175" class="svg-chart" role="img" aria-label="Artifact Isolation and Pairing Topology">
+              <!-- Original DML Pair -->
+              <rect x="8" y="10" width="270" height="154" rx="10" fill="var(--bg-canvas)" stroke="var(--accent)" stroke-opacity="0.5"/>
+              <text x="22" y="30" fill="var(--accent)" font-size="10" font-weight="700" font-family="var(--font-mono)">ORIGINAL DML PAIR</text>
+              <g style="cursor:pointer;" onclick="state.selectedArtifact='dml_orig'; navigate('registry', true);">
+                <rect x="22" y="42" width="242" height="36" rx="6" fill="var(--bg-elevated)" stroke="${state.selectedArtifact==='dml_orig'?'var(--accent)':'var(--border-strong)'}" stroke-width="${state.selectedArtifact==='dml_orig'?'2':'1'}"/>
+                <text x="34" y="64" fill="var(--ink)" font-size="11" font-family="var(--font-mono)">linear_dml.joblib</text>
+              </g>
+              <line class="flow-dash" x1="143" y1="78" x2="143" y2="112" stroke="var(--accent)" stroke-width="1.8"/>
+              <g style="cursor:pointer;" onclick="state.selectedArtifact='enc_orig'; navigate('registry', true);">
+                <rect x="22" y="112" width="242" height="36" rx="6" fill="var(--bg-elevated)" stroke="${state.selectedArtifact==='enc_orig'?'var(--accent)':'var(--border-strong)'}" stroke-width="${state.selectedArtifact==='enc_orig'?'2':'1'}"/>
+                <text x="34" y="134" fill="var(--ink)" font-size="10" font-family="var(--font-mono)">dml_effect_modifier_encoder.joblib</text>
+              </g>
+
+              <!-- Crimson Firewall -->
+              <line x1="308" y1="6" x2="308" y2="168" stroke="var(--crimson)" stroke-width="2" stroke-dasharray="5 4"/>
+              <circle class="beacon-halo" cx="308" cy="87" r="14" fill="var(--crimson)" opacity="0.3"/>
+              <rect x="280" y="74" width="56" height="26" rx="5" fill="var(--crimson-soft)" stroke="var(--crimson)"/>
+              <text x="308" y="90" text-anchor="middle" fill="var(--crimson)" font-size="8.5" font-weight="700" font-family="var(--font-mono)">BLOCK</text>
+
+              <!-- Experimental DML Pair -->
+              <rect x="338" y="10" width="286" height="154" rx="10" fill="var(--bg-canvas)" stroke="var(--cobalt)" stroke-opacity="0.5"/>
+              <text x="352" y="30" fill="var(--cobalt)" font-size="10" font-weight="700" font-family="var(--font-mono)">EXPERIMENTAL AUDITED-V2 PAIR</text>
+              <g style="cursor:pointer;" onclick="state.selectedArtifact='dml_exp'; navigate('registry', true);">
+                <rect x="352" y="42" width="258" height="36" rx="6" fill="var(--bg-elevated)" stroke="${state.selectedArtifact==='dml_exp'?'var(--cobalt)':'var(--border-strong)'}" stroke-width="${state.selectedArtifact==='dml_exp'?'2':'1'}"/>
+                <text x="364" y="64" fill="var(--ink)" font-size="10.5" font-family="var(--font-mono)">experimental_linear_dml.joblib</text>
+              </g>
+              <line class="flow-dash" x1="481" y1="78" x2="481" y2="112" stroke="var(--cobalt)" stroke-width="1.8"/>
+              <g style="cursor:pointer;" onclick="state.selectedArtifact='enc_exp'; navigate('registry', true);">
+                <rect x="352" y="112" width="258" height="36" rx="6" fill="var(--bg-elevated)" stroke="${state.selectedArtifact==='enc_exp'?'var(--cobalt)':'var(--border-strong)'}" stroke-width="${state.selectedArtifact==='enc_exp'?'2':'1'}"/>
+                <text x="364" y="134" fill="var(--ink)" font-size="10" font-family="var(--font-mono)">experimental_modifier_encoder.joblib</text>
+              </g>
+
+              <!-- Standalone Forecast -->
+              <rect x="646" y="38" width="206" height="98" rx="10" fill="var(--bg-canvas)" stroke="var(--border-strong)"/>
+              <text x="660" y="60" fill="var(--muted)" font-size="10" font-weight="700" font-family="var(--font-mono)">STANDALONE DEMAND</text>
+              <g style="cursor:pointer;" onclick="state.selectedArtifact='lgbm'; navigate('registry', true);">
+                <rect x="660" y="76" width="178" height="38" rx="6" fill="var(--bg-elevated)" stroke="${state.selectedArtifact==='lgbm'?'var(--accent)':'var(--border-strong)'}" stroke-width="${state.selectedArtifact==='lgbm'?'2':'1'}"/>
+                <text x="672" y="99" fill="var(--ink)" font-size="10.5" font-family="var(--font-mono)">lightgbm_demand.joblib</text>
+              </g>
+            </svg>
+            <div style="margin-top:12px; padding:11px 14px; border-radius:var(--radius-sm); background:var(--bg-canvas); border:1px solid var(--border); display:flex; flex-wrap:wrap; gap:18px; justify-content:space-between; font-size:12px;">
+              <div><strong>Selected:</strong> <span class="mono" style="color:var(--accent);">${selArt.name}</span></div>
+              <div><strong>Role:</strong> <span class="mono">${selArt.role}</span></div>
+              <div><strong>Paired With:</strong> <span class="mono">${selArt.pair}</span></div>
+              <div><strong>Path:</strong> <span class="mono" style="color:var(--muted);">${selArt.path}</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5-Artifact Registry Table -->
+        <div class="card stagger-in">${cardReticles()}
+          <div class="card-header">
+            <div><h2 class="card-title">Registered Artifacts (5)</h2></div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <div class="seg-bar">
+                <div class="seg-pill"></div>
+                ${['All', 'Demand', 'Original DML', 'Experimental DML'].map(g => `<button class="seg-btn ${state.artifactFilter === g ? 'active' : ''}" onclick="state.artifactFilter='${g}'; navigate('registry', true);">${g}</button>`).join('')}
+              </div>
+              <input class="input mono" style="width:150px; padding:5px 8px; font-size:11px;" placeholder="Filter..." value="${state.artifactSearch}" oninput="state.artifactSearch=this.value; navigate('registry', true);"/>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="t-table">
+              <thead><tr><th>Artifact</th><th>Role</th><th>Pairing Rule</th><th>Local Status</th></tr></thead>
+              <tbody class="mono">
+                ${filteredArts.map(a => `<tr><td style="font-weight:600; color:var(--accent);">${a.name}</td><td>${a.role}</td><td style="color:var(--ink-2);">${a.pair}</td><td><span class="pill pill-amber">${a.status}</span></td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Cryptographic SHA-256 Provenance Vault -->
+        <div class="card stagger-in">${cardReticles()}
+          <div class="card-header">
+            <div><h2 class="card-title">Cryptographic SHA-256 Provenance Vault</h2><p class="card-subtitle">Exact release audit digests with 1-click clipboard copy</p></div>
+            <span class="pill pill-emerald mono">11 VERIFIED DIGESTS</span>
+          </div>
+          <div class="table-wrap">
+            <table class="t-table">
+              <thead><tr><th>Artifact / Manifest</th><th>Class</th><th>SHA-256 Digest</th><th>Action</th></tr></thead>
+              <tbody>
+                ${DATA.hashes.map(h => `
+                  <tr>
+                    <td style="font-weight:500;">${h.label}</td>
+                    <td><span class="pill ${h.tag === 'ACTIVE' ? 'pill-emerald' : h.tag === 'SUPERSEDED' ? 'pill-crimson' : 'pill-neutral'} mono">${h.tag}</span></td>
+                    <td><span class="hash-chip mono" style="font-size:11px; color:var(--ink-2);">${h.hash}</span></td>
+                    <td><button class="btn mono" style="font-size:10.5px; padding:4px 8px;" onclick="copyText('${h.hash}', 'Copied ${h.label} SHA-256')">Copy</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       14. BOOTSTRAP
+       ========================================================================== */
+    window.onload = function () {
+      applyThemeAttr(state.theme);
+      applyMotionAttr(state.motion);
+      renderSidebarButtons();
+      navigate('overview');
+      setTimeout(() => triggerInitSweep(false), 120);
+    };
+  </script>
+</body>
+</html>

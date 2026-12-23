@@ -1,0 +1,7 @@
+# Full research, API and test environment for local development.
+-r requirements.txt
+-r requirements-api.txt
+
+# Notebook generators and API TestClient support.
+nbformat>=5.9
+httpx2

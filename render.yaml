@@ -1,0 +1,24 @@
+# BTP showcase deployment only.
+# The hosted API runs in explicit DEMO mode: private model artifacts are not
+# included in Git and the free service has no persistent local filesystem.
+# Do not change this to production until independent artifact hashes, private
+# artifact storage, OIDC, PostgreSQL and backup/restore are configured.
+services:
+  - type: web
+    name: dynamic-pricing-btp-api
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements-api.txt
+    startCommand: python -m uvicorn app.main:app --app-dir services/api --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: DP_ENVIRONMENT
+        value: local
+      - key: DP_DEMO_MODE
+        value: "true"
+      - key: DP_OPERATING_MODE
+        value: research_only
+      - key: PYTHON_VERSION
+        value: 3.13.7

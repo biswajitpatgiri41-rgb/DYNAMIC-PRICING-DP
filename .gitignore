@@ -1,0 +1,77 @@
+# Secrets and local environment configuration
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*.pem
+*.key
+id_rsa
+id_ed25519
+credentials.json
+secrets.json
+
+# Private data, model binaries and generated training exports
+data/*
+!data/README.md
+artifacts/*
+!artifacts/README.md
+models/*
+!models/README.md
+*.joblib
+*.pkl
+*.pickle
+*.parquet
+*.feather
+
+# Keep only the curated Phase 8.5 deployment-readiness record from reports.
+reports/*
+!reports/README.md
+!reports/production/
+reports/production/*
+!reports/production/phase_8_5_model_serving_readiness.json
+
+# Private runtime artifacts, logs and local databases
+private/
+**/private/
+reports/application_runs/
+*.jsonl
+*.log
+*.sqlite
+*.sqlite3
+*.db
+
+# Python environments, bytecode and test caches
+.venv/
+venv/
+**/.venv/
+**/venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+**/.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# Node dependencies and generated Next.js output
+node_modules/
+**/node_modules/
+apps/web/.next/
+apps/web/.next-dev/
+apps/web/out/
+apps/web/coverage/
+
+# Hosting and editor-local state
+.vercel/
+.render/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+Thumbs.db
+Desktop.ini
