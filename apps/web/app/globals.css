@@ -1336,3 +1336,14 @@ input[type="range"]::-webkit-slider-thumb {
   .dp-scenario-empty { min-height: 230px; padding: 20px 14px; }
   .dp-scenario-empty strong { font-size: 16px; }
 }
+
+.dp-forest-panel {
+  display: flex;
+  flex-direction: column;
+}
+.dp-forest-panel .dp-card-body {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+}
+.dp-forest-panel .svg-chart { width: 100%; }
