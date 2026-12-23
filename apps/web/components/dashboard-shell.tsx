@@ -478,7 +478,13 @@ export function DashboardShell() {
           {loading ? (
             <div className="dp-skeleton-grid"><div /><div /><div /></div>
           ) : error ? (
-            <div className="dp-card dp-card-body"><strong>API connection blocked</strong><p>{error}</p></div>
+            <div className="dp-card dp-card-body" role="alert">
+              <strong>API connection temporarily unavailable</strong>
+              <p>{error}</p>
+              <button type="button" className="dp-btn" onClick={() => { void refreshApplicationState(); }}>
+                Retry connection
+              </button>
+            </div>
           ) : authConfig?.authentication_required && !identity?.authenticated ? (
             <div className="dp-card dp-card-body">
               <strong>Sign-in required</strong>
