@@ -8,7 +8,14 @@ export async function apiGet<T>(path: string): Promise<T> {
     credentials: "same-origin",
   });
   if (!response.ok) {
-    throw new Error(`API request failed (${response.status})`);
+    let detail = `API request failed (${response.status})`;
+    try {
+      const payload = await response.json() as { detail?: unknown };
+      if (typeof payload.detail === "string") detail = payload.detail;
+    } catch {
+      // Keep the safe default error when the response is not JSON.
+    }
+    throw new Error(detail);
   }
   return response.json() as Promise<T>;
 }
