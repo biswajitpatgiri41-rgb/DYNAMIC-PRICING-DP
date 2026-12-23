@@ -97,7 +97,7 @@ export function ElasticityPage({ summary }: { summary: ResearchSummary | null })
       </div>
 
       <div className="dp-grid-12" style={{ marginTop: 16 }}>
-        <Panel title="Aggregate ATE elasticity forest" subtitle="95% confidence intervals" className="dp-col-7" action={<Badge tone="accent">ATE</Badge>}>
+        <Panel title="Aggregate ATE elasticity forest" subtitle="95% confidence intervals" className="dp-col-7 dp-forest-panel" action={<Badge tone="accent">ATE</Badge>}>
           <svg viewBox="0 0 860 300" className="svg-chart" role="img" aria-label="Elasticity forest plot">
             {[-1.75,-1.65,-1.55,-1.45,-1.35].map((tick) => {
               const x = 170 + ((tick + 1.75) / 0.40) * 610;
