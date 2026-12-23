@@ -48,19 +48,45 @@ export function SupportPage() {
 
       <div className="dp-grid-3">
         {[
-          ["Global counterfactual range", "524,925 / 524,926", "99.9998%", "1% and 5% shocks"],
-          ["Training → holdout support", "91.3847%", "Observed-range screen", "Exploratory holdout"],
-          ["Training → validation support", "90.4282%", "Observed-range screen", "Temporal validation"],
-        ].map(([title, value, sub, detail]) => (
-          <Panel key={title} title={title} subtitle={detail} action={<Badge tone="amber">Screen</Badge>}>
-            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-              <div className="dp-orbital" style={{ "--orbital-pct": value.includes("%") ? value.replace("%","") : "99.9998" } as React.CSSProperties}>
-                <span>{value}</span>
+          {
+            title: "Global counterfactual range",
+            metric: "99.9998%",
+            detail: "1% and 5% shocks",
+            caption: "Within observed training range",
+            count: "524,925 / 524,926 rows",
+            progress: 99.9998,
+          },
+          {
+            title: "Training → holdout support",
+            metric: "91.3847%",
+            detail: "Exploratory holdout",
+            caption: "Observed-range support",
+            count: "Training-only derivation",
+            progress: 91.3847,
+          },
+          {
+            title: "Training → validation support",
+            metric: "90.4282%",
+            detail: "Temporal validation",
+            caption: "Observed-range support",
+            count: "Training-only derivation",
+            progress: 90.4282,
+          },
+        ].map((item) => (
+          <Panel key={item.title} title={item.title} subtitle={item.detail} action={<Badge tone="amber">Screen</Badge>}>
+            <div className="dp-support-metric">
+              <div className="dp-support-metric-top">
+                <strong className="dp-support-metric-value mono">{item.metric}</strong>
+                <span className="dp-support-metric-caption">{item.caption}</span>
               </div>
-              <div>
-                <div className="mono" style={{ color: "var(--accent)", fontWeight: 700 }}>{sub}</div>
-                <div style={{ marginTop: 4, color: "var(--muted)", fontSize: 11 }}>Training-only derivation</div>
+              <div
+                className="dp-support-track"
+                role="img"
+                aria-label={`${item.metric} ${item.caption.toLowerCase()}`}
+              >
+                <span style={{ width: `${item.progress}%` }} />
               </div>
+              <div className="dp-support-metric-foot">{item.count}</div>
             </div>
           </Panel>
         ))}
