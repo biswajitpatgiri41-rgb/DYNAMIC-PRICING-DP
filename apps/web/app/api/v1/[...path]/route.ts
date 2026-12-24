@@ -101,6 +101,23 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
       body: request.method === "POST" ? await request.arrayBuffer() : undefined,
       redirect: "manual",
     });
+
+    // Do not leak a cold-start gateway response as a generic API 502. The
+    // browser GET client recognizes this 503 and retries while Render wakes.
+    if (request.method === "GET" && RETRYABLE_UPSTREAM_STATUSES.has(upstream.status)) {
+      await upstream.body?.cancel().catch(() => undefined);
+      return NextResponse.json(
+        { detail: "The research API is starting after inactivity. The connection will retry automatically." },
+        {
+          status: 503,
+          headers: {
+            "Cache-Control": "no-store",
+            "Retry-After": "3",
+          },
+        },
+      );
+    }
+
     const responseHeaders = new Headers();
     for (const name of [
       "content-type", "cache-control", "x-request-id", "x-content-type-options",
